@@ -23,6 +23,10 @@
     <mesh name="LeftFrontThigh"     file="LeftFrontThigh.stl"     scale="0.001 0.001 0.001"/>
     <mesh name="LeftFrontKneeServo" file="LeftFrontKneeServo.stl" scale="0.001 0.001 0.001"/>
     <mesh name="LeftFrontCalf"      file="LeftFrontCalf.stl"      scale="0.001 0.001 0.001"/>
+    <mesh name="LeftBackHipServo"   file="LeftBackHipServo.stl"   scale="0.001 0.001 0.001"/>
+    <mesh name="LeftBackThigh"      file="LeftBackThigh.stl"      scale="0.001 0.001 0.001"/>
+    <mesh name="LeftBackKneeServo"  file="LeftBackKneeServo.stl"  scale="0.001 0.001 0.001"/>
+    <mesh name="LeftBackCalf"       file="LeftBackCalf.stl"       scale="0.001 0.001 0.001"/>
 
     <material name="frame" rgba="0.85 0.85 0.88 1"/>
     <material name="servo" rgba="0.15 0.15 0.15 1"/>
@@ -41,6 +45,7 @@
     <body name="base">
       <geom mesh="Backbone"          material="frame"/>
       <geom mesh="LeftFrontHipServo" material="servo"/>
+      <geom mesh="LeftBackHipServo"  material="servo"/>
 
       <body name="LeftFrontThigh">
         <!-- Hip servo: rotates about z, axis through x=-5 mm, y=-77 mm. -->
@@ -55,11 +60,27 @@
           <geom mesh="LeftFrontCalf"      material="leg"/>
         </body>
       </body>
+
+      <body name="LeftBackThigh">
+        <!-- Hip servo: rotates about z, axis through x=185 mm, y=-77 mm. -->
+        <joint name="LeftBackHip" pos="0.185 -0.077 0" axis="0 0 1"/>
+        <geom mesh="LeftBackThigh" material="leg"/>
+
+        <body name="LeftBackCalf">
+          <!-- Knee servo: rotates about y, axis through x=185 mm, z=-62.2 mm.
+               The knee servo case rotates relative to the thigh, so it rides on the calf. -->
+          <joint name="LeftBackKnee" pos="0.185 0 -0.0622" axis="0 1 0"/>
+          <geom mesh="LeftBackKneeServo" material="servo"/>
+          <geom mesh="LeftBackCalf"      material="leg"/>
+        </body>
+      </body>
     </body>
   </worldbody>
 
   <actuator>
     <position name="LeftFrontHip"  joint="LeftFrontHip"/>
     <position name="LeftFrontKnee" joint="LeftFrontKnee"/>
+    <position name="LeftBackHip"   joint="LeftBackHip"/>
+    <position name="LeftBackKnee"  joint="LeftBackKnee"/>
   </actuator>
 </mujoco>
