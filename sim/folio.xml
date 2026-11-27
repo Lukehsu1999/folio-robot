@@ -1,0 +1,65 @@
+<mujoco model="folio">
+  <!-- STLs are in mm and share one assembly frame, so scale to meters and place at origin.
+       All bodies sit at the origin, so joint positions below are in that same assembly frame. -->
+  <compiler angle="degree" meshdir="../meshes"/>
+  <option timestep="0.002"/>
+
+  <visual>
+    <headlight ambient="0.4 0.4 0.4" diffuse="0.6 0.6 0.6"/>
+  </visual>
+
+  <default>
+    <!-- Robot parts collide with the floor but not with each other. -->
+    <geom type="mesh" contype="1" conaffinity="0" density="1250"/>
+    <!-- LX-16A: 240 deg travel; 0 = pose as exported from CAD. -->
+    <joint type="hinge" range="-120 120" damping="0.05" armature="0.001"/>
+    <!-- ctrlrange is NOT converted by angle="degree": radians, +-120 deg. -->
+    <position kp="5" ctrlrange="-2.0944 2.0944"/>
+  </default>
+
+  <asset>
+    <mesh name="Backbone"           file="Backbone.stl"           scale="0.001 0.001 0.001"/>
+    <mesh name="LeftFrontHipServo"  file="LeftFrontHipServo.stl"  scale="0.001 0.001 0.001"/>
+    <mesh name="LeftFrontThigh"     file="LeftFrontThigh.stl"     scale="0.001 0.001 0.001"/>
+    <mesh name="LeftFrontKneeServo" file="LeftFrontKneeServo.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="LeftFrontCalf"      file="LeftFrontCalf.stl"      scale="0.001 0.001 0.001"/>
+
+    <material name="frame" rgba="0.85 0.85 0.88 1"/>
+    <material name="servo" rgba="0.15 0.15 0.15 1"/>
+    <material name="leg"   rgba="0.95 0.55 0.2 1"/>
+
+    <texture name="grid" type="2d" builtin="checker" width="512" height="512" rgb1="0.2 0.25 0.3" rgb2="0.3 0.35 0.4"/>
+    <material name="grid" texture="grid" texrepeat="8 8"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0 0 1.5" dir="0 0 -1" directional="true"/>
+    <!-- Lowest point of the parts is z = -0.144 m, so the floor sits just below it. -->
+    <geom name="floor" type="plane" size="1 1 0.05" pos="0 0 -0.15" material="grid" contype="1" conaffinity="1"/>
+
+    <!-- Fixed to the world for now (no freejoint), so legs can be tested in isolation. -->
+    <body name="base">
+      <geom mesh="Backbone"          material="frame"/>
+      <geom mesh="LeftFrontHipServo" material="servo"/>
+
+      <body name="LeftFrontThigh">
+        <!-- Hip servo: rotates about z, axis through x=-5 mm, y=-77 mm. -->
+        <joint name="LeftFrontHip" pos="-0.005 -0.077 0" axis="0 0 1"/>
+        <geom mesh="LeftFrontThigh" material="leg"/>
+
+        <body name="LeftFrontCalf">
+          <!-- Knee servo: rotates about y, axis through x=-5 mm, z=-62.2 mm.
+               The knee servo case rotates relative to the thigh, so it rides on the calf. -->
+          <joint name="LeftFrontKnee" pos="-0.005 0 -0.0622" axis="0 1 0"/>
+          <geom mesh="LeftFrontKneeServo" material="servo"/>
+          <geom mesh="LeftFrontCalf"      material="leg"/>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <position name="LeftFrontHip"  joint="LeftFrontHip"/>
+    <position name="LeftFrontKnee" joint="LeftFrontKnee"/>
+  </actuator>
+</mujoco>
