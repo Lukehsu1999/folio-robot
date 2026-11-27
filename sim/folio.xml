@@ -27,6 +27,10 @@
     <mesh name="LeftBackThigh"      file="LeftBackThigh.stl"      scale="0.001 0.001 0.001"/>
     <mesh name="LeftBackKneeServo"  file="LeftBackKneeServo.stl"  scale="0.001 0.001 0.001"/>
     <mesh name="LeftBackCalf"       file="LeftBackCalf.stl"       scale="0.001 0.001 0.001"/>
+    <mesh name="RightBackHipServo"  file="RightBackHipServo.stl"  scale="0.001 0.001 0.001"/>
+    <mesh name="RightBackThigh"     file="RightBackThigh.stl"     scale="0.001 0.001 0.001"/>
+    <mesh name="RightBackKneeServo" file="RightBackKneeServo.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="RightBackCalf"      file="RightBackCalf.stl"      scale="0.001 0.001 0.001"/>
 
     <material name="frame" rgba="0.85 0.85 0.88 1"/>
     <material name="servo" rgba="0.15 0.15 0.15 1"/>
@@ -46,6 +50,7 @@
       <geom mesh="Backbone"          material="frame"/>
       <geom mesh="LeftFrontHipServo" material="servo"/>
       <geom mesh="LeftBackHipServo"  material="servo"/>
+      <geom mesh="RightBackHipServo" material="servo"/>
 
       <body name="LeftFrontThigh">
         <!-- Hip servo: rotates about z, axis through x=-5 mm, y=-77 mm. -->
@@ -74,6 +79,21 @@
           <geom mesh="LeftBackCalf"      material="leg"/>
         </body>
       </body>
+
+      <!-- Right legs mirror the left legs about the plane y = 15 mm. -->
+      <body name="RightBackThigh">
+        <!-- Hip servo: rotates about z, axis through x=185 mm, y=107 mm (mirror of LeftBack y=-77). -->
+        <joint name="RightBackHip" pos="0.185 0.107 0" axis="0 0 1"/>
+        <geom mesh="RightBackThigh" material="leg"/>
+
+        <body name="RightBackCalf">
+          <!-- Knee servo: rotates about y, axis through x=185 mm, z=-62.2 mm.
+               The knee servo case rotates relative to the thigh, so it rides on the calf. -->
+          <joint name="RightBackKnee" pos="0.185 0 -0.0622" axis="0 1 0"/>
+          <geom mesh="RightBackKneeServo" material="servo"/>
+          <geom mesh="RightBackCalf"      material="leg"/>
+        </body>
+      </body>
     </body>
   </worldbody>
 
@@ -82,5 +102,7 @@
     <position name="LeftFrontKnee" joint="LeftFrontKnee"/>
     <position name="LeftBackHip"   joint="LeftBackHip"/>
     <position name="LeftBackKnee"  joint="LeftBackKnee"/>
+    <position name="RightBackHip"  joint="RightBackHip"/>
+    <position name="RightBackKnee" joint="RightBackKnee"/>
   </actuator>
 </mujoco>
