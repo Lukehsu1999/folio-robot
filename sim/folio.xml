@@ -9,12 +9,20 @@
   </visual>
 
   <default>
-    <!-- Robot parts collide with the floor but not with each other. -->
-    <geom type="mesh" contype="1" conaffinity="0" density="1250"/>
+    <!-- Robot parts collide with the floor but not with each other.
+         Mass comes from mesh volume x density. Printed parts use an effective density for
+         hollow/infilled PLA (placeholder: replace with weighed masses). -->
+    <geom type="mesh" contype="1" conaffinity="0" density="400" friction="0.8 0.02 0.001"/>
+    <default class="servo">
+      <!-- LX-16A: 41.6 cm3 x 1.25 g/cm3 = 52 g, matching the datasheet mass. -->
+      <geom density="1250" material="servo"/>
+    </default>
     <!-- LX-16A: 240 deg travel; 0 = pose as exported from CAD. -->
     <joint type="hinge" range="-120 120" damping="0.05" armature="0.001"/>
-    <!-- ctrlrange is NOT converted by angle="degree": radians, +-120 deg. -->
-    <position kp="5" ctrlrange="-2.0944 2.0944"/>
+    <!-- ctrlrange is NOT converted by angle="degree": radians, +-120 deg.
+         forcerange: LX-16A stall torque 17 kg*cm = 1.67 N*m.
+         dampratio=1: critically damped like a real servo (no overshoot past the setpoint). -->
+    <position kp="8" dampratio="1" ctrlrange="-2.0944 2.0944" forcerange="-1.67 1.67"/>
   </default>
 
   <asset>
@@ -40,22 +48,28 @@
     <material name="servo" rgba="0.15 0.15 0.15 1"/>
     <material name="leg"   rgba="0.95 0.55 0.2 1"/>
 
+    <texture name="sky" type="skybox" builtin="gradient" rgb1="0.55 0.7 0.9" rgb2="0.95 0.97 1" width="256" height="256"/>
     <texture name="grid" type="2d" builtin="checker" width="512" height="512" rgb1="0.2 0.25 0.3" rgb2="0.3 0.35 0.4"/>
-    <material name="grid" texture="grid" texrepeat="8 8"/>
+    <material name="grid" texture="grid" texrepeat="40 40"/>
   </asset>
 
   <worldbody>
     <light pos="0 0 1.5" dir="0 0 -1" directional="true"/>
     <!-- Lowest point of the parts is z = -0.144 m, so the floor sits just below it. -->
-    <geom name="floor" type="plane" size="1 1 0.05" pos="0 0 -0.15" material="grid" contype="1" conaffinity="1"/>
+    <geom name="floor" type="plane" size="5 5 0.05" pos="0 0 -0.15" material="grid" contype="1" conaffinity="1"/>
 
-    <!-- Fixed to the world for now (no freejoint), so legs can be tested in isolation. -->
     <body name="base">
+      <!-- Free-floating base: the robot stands and walks on the floor. -->
+      <freejoint name="root"/>
+      <!-- Cameras that follow the robot's center of mass (for videos/screenshots). -->
+      <camera name="side"  mode="trackcom" pos="0.09 -0.55 -0.02" xyaxes="1 0 0 0 0 1"/>
+      <camera name="persp" mode="trackcom" pos="-0.45 -0.55 0.30" xyaxes="0.77 -0.64 0 0.25 0.3 0.92"/>
+      <camera name="top"   mode="trackcom" pos="0.09 0.015 0.8" xyaxes="1 0 0 0 1 0"/>
       <geom mesh="Backbone"          material="frame"/>
-      <geom mesh="LeftFrontHipServo" material="servo"/>
-      <geom mesh="LeftBackHipServo"  material="servo"/>
-      <geom mesh="RightBackHipServo" material="servo"/>
-      <geom mesh="RightFrontHipServo" material="servo"/>
+      <geom mesh="LeftFrontHipServo" class="servo"/>
+      <geom mesh="LeftBackHipServo" class="servo"/>
+      <geom mesh="RightBackHipServo" class="servo"/>
+      <geom mesh="RightFrontHipServo" class="servo"/>
 
       <body name="LeftFrontThigh">
         <!-- Hip servo: rotates about z, axis through x=-5 mm, y=-77 mm. -->
@@ -65,8 +79,10 @@
         <body name="LeftFrontCalf">
           <!-- Knee servo: rotates about y, axis through x=-5 mm, z=-62.2 mm.
                The knee servo case rotates relative to the thigh, so it rides on the calf. -->
-          <joint name="LeftFrontKnee" pos="-0.005 0 -0.0622" axis="0 1 0"/>
-          <geom mesh="LeftFrontKneeServo" material="servo"/>
+          <joint name="LeftFrontKnee" pos="-0.005 -0.1228 -0.0622" axis="0 1 0"/>
+          <geom mesh="LeftFrontKneeServo" class="servo"/>
+          <!-- Foot: center of the sole pad, 82 mm below the knee axis. -->
+          <site name="LeftFrontFoot" pos="-0.005 -0.1228 -0.1442" size="0.006" rgba="1 0 0 1"/>
           <geom mesh="LeftFrontCalf"      material="leg"/>
         </body>
       </body>
@@ -79,8 +95,10 @@
         <body name="LeftBackCalf">
           <!-- Knee servo: rotates about y, axis through x=185 mm, z=-62.2 mm.
                The knee servo case rotates relative to the thigh, so it rides on the calf. -->
-          <joint name="LeftBackKnee" pos="0.185 0 -0.0622" axis="0 1 0"/>
-          <geom mesh="LeftBackKneeServo" material="servo"/>
+          <joint name="LeftBackKnee" pos="0.185 -0.1228 -0.0622" axis="0 1 0"/>
+          <geom mesh="LeftBackKneeServo" class="servo"/>
+          <!-- Foot: center of the sole pad, 82 mm below the knee axis. -->
+          <site name="LeftBackFoot" pos="0.185 -0.1228 -0.1442" size="0.006" rgba="1 0 0 1"/>
           <geom mesh="LeftBackCalf"      material="leg"/>
         </body>
       </body>
@@ -94,8 +112,10 @@
         <body name="RightBackCalf">
           <!-- Knee servo: rotates about y, axis through x=185 mm, z=-62.2 mm.
                The knee servo case rotates relative to the thigh, so it rides on the calf. -->
-          <joint name="RightBackKnee" pos="0.185 0 -0.0622" axis="0 1 0"/>
-          <geom mesh="RightBackKneeServo" material="servo"/>
+          <joint name="RightBackKnee" pos="0.185 0.1528 -0.0622" axis="0 1 0"/>
+          <geom mesh="RightBackKneeServo" class="servo"/>
+          <!-- Foot: center of the sole pad, 82 mm below the knee axis. -->
+          <site name="RightBackFoot" pos="0.185 0.1528 -0.1442" size="0.006" rgba="1 0 0 1"/>
           <geom mesh="RightBackCalf"      material="leg"/>
         </body>
       </body>
@@ -108,8 +128,10 @@
         <body name="RightFrontCalf">
           <!-- Knee servo: rotates about y, axis through x=-5 mm, z=-62.2 mm.
                The knee servo case rotates relative to the thigh, so it rides on the calf. -->
-          <joint name="RightFrontKnee" pos="-0.005 0 -0.0622" axis="0 1 0"/>
-          <geom mesh="RightFrontKneeServo" material="servo"/>
+          <joint name="RightFrontKnee" pos="-0.005 0.1528 -0.0622" axis="0 1 0"/>
+          <geom mesh="RightFrontKneeServo" class="servo"/>
+          <!-- Foot: center of the sole pad, 82 mm below the knee axis. -->
+          <site name="RightFrontFoot" pos="-0.005 0.1528 -0.1442" size="0.006" rgba="1 0 0 1"/>
           <geom mesh="RightFrontCalf"      material="leg"/>
         </body>
       </body>

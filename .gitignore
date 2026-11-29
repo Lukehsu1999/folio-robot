@@ -218,3 +218,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Folio: generated simulation output and report build
+sim/out/
+report/
+.DS_Store
