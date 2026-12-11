@@ -1,0 +1,154 @@
+<mujoco model="folio_v2_scene">
+  <compiler angle="radian" meshdir="../meshes/robot1"/>
+
+  <option impratio="10" integrator="implicitfast" cone="elliptic"/>
+
+  <statistic extent="1" center="0 0 0.1"/>
+
+  <visual>
+    <global offwidth="1920" offheight="1200"/>
+    <quality offsamples="8"/>
+    <headlight ambient="0.4 0.4 0.4" diffuse="0.15 0.15 0.15" specular="0.05 0.05 0.05"/>
+    <map fogstart="4" fogend="13" zfar="14" shadowclip="4"/>
+    <rgba fog="0.93 0.95 0.98 1"/>
+  </visual>
+
+  <asset>
+    <texture type="skybox" colorspace="auto" name="sky" builtin="gradient" rgb1="0.93 0.95 0.98" rgb2="0.72 0.8 0.9" width="256" height="1536"/>
+    <texture type="2d" colorspace="auto" name="grid" builtin="checker" rgb1="0.62 0.65 0.69" rgb2="0.7 0.73 0.77" width="512" height="512"/>
+    <material name="grid" texture="grid" texrepeat="5 5" texuniform="true"/>
+    <mesh name="base_backbone" content_type="model/stl" file="base_backbone.stl"/>
+    <mesh name="base_black" content_type="model/stl" file="base_black.stl"/>
+    <mesh name="base_servo" content_type="model/stl" file="base_servo.stl"/>
+    <mesh name="base_pcb" content_type="model/stl" file="base_pcb.stl"/>
+    <mesh name="base_parts" content_type="model/stl" file="base_parts.stl"/>
+    <mesh name="base_battery" content_type="model/stl" file="base_battery.stl"/>
+    <mesh name="base_hull_frame" content_type="model/stl" file="base_hull_frame.stl"/>
+    <mesh name="base_hull_hip_LF" content_type="model/stl" file="base_hull_hip_LF.stl"/>
+    <mesh name="base_hull_hip_LB" content_type="model/stl" file="base_hull_hip_LB.stl"/>
+    <mesh name="base_hull_hip_RF" content_type="model/stl" file="base_hull_hip_RF.stl"/>
+    <mesh name="base_hull_hip_RB" content_type="model/stl" file="base_hull_hip_RB.stl"/>
+    <mesh name="base_hull_batteries" content_type="model/stl" file="base_hull_batteries.stl"/>
+    <mesh name="base_hull_boards" content_type="model/stl" file="base_hull_boards.stl"/>
+    <mesh name="L_thigh_black" content_type="model/stl" file="L_thigh_black.stl"/>
+    <mesh name="L_thigh_hull_hipbracket" content_type="model/stl" file="L_thigh_hull_hipbracket.stl"/>
+    <mesh name="L_thigh_hull_arch" content_type="model/stl" file="L_thigh_hull_arch.stl"/>
+    <mesh name="L_thigh_hull_kneebracket" content_type="model/stl" file="L_thigh_hull_kneebracket.stl"/>
+    <mesh name="L_calf_black" content_type="model/stl" file="L_calf_black.stl"/>
+    <mesh name="L_calf_white" content_type="model/stl" file="L_calf_white.stl"/>
+    <mesh name="L_calf_servo" content_type="model/stl" file="L_calf_servo.stl"/>
+    <mesh name="L_calf_hull_kneeservo" content_type="model/stl" file="L_calf_hull_kneeservo.stl"/>
+    <mesh name="L_calf_hull_shank" content_type="model/stl" file="L_calf_hull_shank.stl"/>
+    <mesh name="R_thigh_black" content_type="model/stl" file="R_thigh_black.stl"/>
+    <mesh name="R_thigh_hull_hipbracket" content_type="model/stl" file="R_thigh_hull_hipbracket.stl"/>
+    <mesh name="R_thigh_hull_arch" content_type="model/stl" file="R_thigh_hull_arch.stl"/>
+    <mesh name="R_thigh_hull_kneebracket" content_type="model/stl" file="R_thigh_hull_kneebracket.stl"/>
+    <mesh name="R_calf_black" content_type="model/stl" file="R_calf_black.stl"/>
+    <mesh name="R_calf_white" content_type="model/stl" file="R_calf_white.stl"/>
+    <mesh name="R_calf_servo" content_type="model/stl" file="R_calf_servo.stl"/>
+    <mesh name="R_calf_hull_kneeservo" content_type="model/stl" file="R_calf_hull_kneeservo.stl"/>
+    <mesh name="R_calf_hull_shank" content_type="model/stl" file="R_calf_hull_shank.stl"/>
+  </asset>
+
+  <worldbody>
+    <geom name="floor" size="0 0 0.05" type="plane" group="2" friction="0.4" material="grid"/>
+    <!-- Start standing: the lowest point of the robot is 0.1953 m below the base origin. -->
+    <body name="base" pos="0 0 0.196">
+      <inertial pos="0.003632 -0.000732 0.008508" quat="0.505405 0.502701 -0.494842 0.49698" mass="0.962665" diaginertia="0.0100871 0.00656467 0.00438747"/>
+      <joint name="root" type="free"/>
+      <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.26 0.72 0.82 1" density="0" mesh="base_backbone"/>
+      <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.11 1" density="0" mesh="base_black"/>
+      <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.24 0.25 0.27 1" density="0" mesh="base_servo"/>
+      <geom pos="-3.19189e-16 6.28837e-18 -3.60822e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.5 0.24 1" density="0" mesh="base_pcb"/>
+      <geom pos="9.19403e-17 6.93889e-17 -3.81639e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.62 0.64 0.67 1" density="0" mesh="base_parts"/>
+      <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.16 0.22 0.48 1" density="0" mesh="base_battery"/>
+      <geom quat="1 0 0 0" type="mesh" friction="0.4" rgba="0.16 0.22 0.48 1" mesh="base_hull_frame"/>
+      <geom type="mesh" friction="0.4" rgba="0.16 0.22 0.48 1" mesh="base_hull_hip_LF"/>
+      <geom quat="1 0 0 0" type="mesh" friction="0.4" rgba="0.16 0.22 0.48 1" mesh="base_hull_hip_LB"/>
+      <geom quat="1 0 0 0" type="mesh" friction="0.4" rgba="0.16 0.22 0.48 1" mesh="base_hull_hip_RF"/>
+      <geom type="mesh" friction="0.4" rgba="0.16 0.22 0.48 1" mesh="base_hull_hip_RB"/>
+      <geom quat="1 0 0 0" type="mesh" friction="0.4" rgba="0.16 0.22 0.48 1" mesh="base_hull_batteries"/>
+      <geom pos="-5.55112e-17 3.98986e-17 -3.67761e-16" quat="1 0 0 0" type="mesh" friction="0.4" rgba="0.16 0.22 0.48 1" mesh="base_hull_boards"/>
+      <light name="sun" pos="0.4 -0.6 2" dir="-0.188144 0.282216 -0.940721" diffuse="0.55 0.55 0.55" specular="0.15 0.15 0.15" mode="trackcom" type="directional"/>
+      <body name="LF_thigh" pos="0.075 0.137 0.0418">
+        <inertial pos="-1e-06 0.054523 -0.055662" quat="0.923659 0.383215 -0.000381486 0.000157595" mass="0.105578" diaginertia="0.00022829 0.000216062 5.10177e-05"/>
+        <joint name="LF_hip" range="-1.405 1.405" actuatorfrcrange="-3.432 3.432" armature="0.001" damping="0.05"/>
+        <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.11 1" density="0" mesh="L_thigh_black"/>
+        <geom quat="1 0 0 0" type="mesh" friction="0.4" rgba="0.1 0.1 0.11 1" mesh="L_thigh_hull_hipbracket"/>
+        <geom quat="1 0 0 0" type="mesh" friction="0.4" rgba="0.1 0.1 0.11 1" mesh="L_thigh_hull_arch"/>
+        <geom pos="-2.43945e-19 -5.55112e-16 6.80012e-16" quat="1 0 0 0" type="mesh" friction="0.4" rgba="0.1 0.1 0.11 1" mesh="L_thigh_hull_kneebracket"/>
+        <body name="LF_calf" pos="0 0.0569 -0.1101">
+          <inertial pos="0.000106 0.025012 -0.027926" quat="0.999623 0.0274634 -0.000249786 0.00013604" mass="0.116691" diaginertia="0.0001156 0.000104606 2.98015e-05"/>
+          <joint name="LF_knee" range="-1.405 1.405" actuatorfrcrange="-3.432 3.432" armature="0.001" damping="0.05" axis="0 1 0"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.11 1" density="0" mesh="L_calf_black"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.93 0.93 0.91 1" density="0" mesh="L_calf_white"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.24 0.25 0.27 1" density="0" mesh="L_calf_servo"/>
+          <geom quat="1 0 0 0" type="mesh" friction="0.4" rgba="0.24 0.25 0.27 1" mesh="L_calf_hull_kneeservo"/>
+          <geom quat="1 0 0 0" type="mesh" friction="0.4" rgba="0.24 0.25 0.27 1" mesh="L_calf_hull_shank"/>
+        </body>
+      </body>
+      <body name="RF_thigh" pos="0.075 -0.137 0.0418">
+        <inertial pos="1e-06 -0.054523 -0.055662" quat="0.383215 0.923659 0.000157595 -0.000381486" mass="0.105578" diaginertia="0.00022829 0.000216062 5.10177e-05"/>
+        <joint name="RF_hip" range="-1.405 1.405" actuatorfrcrange="-3.432 3.432" armature="0.001" damping="0.05"/>
+        <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.11 1" density="0" mesh="R_thigh_black"/>
+        <geom quat="1 0 0 0" type="mesh" friction="0.4" rgba="0.1 0.1 0.11 1" mesh="R_thigh_hull_hipbracket"/>
+        <geom quat="1 0 0 0" type="mesh" friction="0.4" rgba="0.1 0.1 0.11 1" mesh="R_thigh_hull_arch"/>
+        <geom pos="-5.38035e-18 5.55112e-16 6.80012e-16" quat="1 0 0 0" type="mesh" friction="0.4" rgba="0.1 0.1 0.11 1" mesh="R_thigh_hull_kneebracket"/>
+        <body name="RF_calf" pos="0 -0.0569 -0.1101">
+          <inertial pos="-0.000106 -0.025012 -0.027926" quat="0.999623 -0.0274634 0.000249786 0.00013604" mass="0.116691" diaginertia="0.0001156 0.000104606 2.98015e-05"/>
+          <joint name="RF_knee" range="-1.405 1.405" actuatorfrcrange="-3.432 3.432" armature="0.001" damping="0.05" axis="0 1 0"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.11 1" density="0" mesh="R_calf_black"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.93 0.93 0.91 1" density="0" mesh="R_calf_white"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.24 0.25 0.27 1" density="0" mesh="R_calf_servo"/>
+          <geom quat="1 0 0 0" type="mesh" friction="0.4" rgba="0.24 0.25 0.27 1" mesh="R_calf_hull_kneeservo"/>
+          <geom type="mesh" friction="0.4" rgba="0.24 0.25 0.27 1" mesh="R_calf_hull_shank"/>
+        </body>
+      </body>
+      <body name="LB_thigh" pos="-0.075 0.137 0.0418">
+        <inertial pos="-1e-06 0.054523 -0.055662" quat="0.923659 0.383215 -0.000381486 0.000157595" mass="0.105578" diaginertia="0.00022829 0.000216062 5.10177e-05"/>
+        <joint name="LB_hip" range="-1.405 1.405" actuatorfrcrange="-3.432 3.432" armature="0.001" damping="0.05"/>
+        <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.11 1" density="0" mesh="L_thigh_black"/>
+        <geom quat="1 0 0 0" type="mesh" friction="0.4" rgba="0.1 0.1 0.11 1" mesh="L_thigh_hull_hipbracket"/>
+        <geom quat="1 0 0 0" type="mesh" friction="0.4" rgba="0.1 0.1 0.11 1" mesh="L_thigh_hull_arch"/>
+        <geom pos="-2.43945e-19 -5.55112e-16 6.80012e-16" quat="1 0 0 0" type="mesh" friction="0.4" rgba="0.1 0.1 0.11 1" mesh="L_thigh_hull_kneebracket"/>
+        <body name="LB_calf" pos="0 0.0569 -0.1101">
+          <inertial pos="0.000106 0.025012 -0.027926" quat="0.999623 0.0274634 -0.000249786 0.00013604" mass="0.116691" diaginertia="0.0001156 0.000104606 2.98015e-05"/>
+          <joint name="LB_knee" range="-1.405 1.405" actuatorfrcrange="-3.432 3.432" armature="0.001" damping="0.05" axis="0 1 0"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.11 1" density="0" mesh="L_calf_black"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.93 0.93 0.91 1" density="0" mesh="L_calf_white"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.24 0.25 0.27 1" density="0" mesh="L_calf_servo"/>
+          <geom quat="1 0 0 0" type="mesh" friction="0.4" rgba="0.24 0.25 0.27 1" mesh="L_calf_hull_kneeservo"/>
+          <geom quat="1 0 0 0" type="mesh" friction="0.4" rgba="0.24 0.25 0.27 1" mesh="L_calf_hull_shank"/>
+        </body>
+      </body>
+      <body name="RB_thigh" pos="-0.075 -0.137 0.0418">
+        <inertial pos="1e-06 -0.054523 -0.055662" quat="0.383215 0.923659 0.000157595 -0.000381486" mass="0.105578" diaginertia="0.00022829 0.000216062 5.10177e-05"/>
+        <joint name="RB_hip" range="-1.405 1.405" actuatorfrcrange="-3.432 3.432" armature="0.001" damping="0.05"/>
+        <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.11 1" density="0" mesh="R_thigh_black"/>
+        <geom quat="1 0 0 0" type="mesh" friction="0.4" rgba="0.1 0.1 0.11 1" mesh="R_thigh_hull_hipbracket"/>
+        <geom quat="1 0 0 0" type="mesh" friction="0.4" rgba="0.1 0.1 0.11 1" mesh="R_thigh_hull_arch"/>
+        <geom pos="-5.38035e-18 5.55112e-16 6.80012e-16" quat="1 0 0 0" type="mesh" friction="0.4" rgba="0.1 0.1 0.11 1" mesh="R_thigh_hull_kneebracket"/>
+        <body name="RB_calf" pos="0 -0.0569 -0.1101">
+          <inertial pos="-0.000106 -0.025012 -0.027926" quat="0.999623 -0.0274634 0.000249786 0.00013604" mass="0.116691" diaginertia="0.0001156 0.000104606 2.98015e-05"/>
+          <joint name="RB_knee" range="-1.405 1.405" actuatorfrcrange="-3.432 3.432" armature="0.001" damping="0.05" axis="0 1 0"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.11 1" density="0" mesh="R_calf_black"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.93 0.93 0.91 1" density="0" mesh="R_calf_white"/>
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.24 0.25 0.27 1" density="0" mesh="R_calf_servo"/>
+          <geom quat="1 0 0 0" type="mesh" friction="0.4" rgba="0.24 0.25 0.27 1" mesh="R_calf_hull_kneeservo"/>
+          <geom type="mesh" friction="0.4" rgba="0.24 0.25 0.27 1" mesh="R_calf_hull_shank"/>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <general name="LF_hip" joint="LF_hip" ctrlrange="-1.405 1.405" ctrllimited="true" forcelimited="true" forcerange="-3.43233 3.43233" input="pos" biastype="affine" gainprm="20" biasprm="0 -20 -0.377358"/>
+    <general name="LF_knee" joint="LF_knee" ctrlrange="-1.405 1.405" ctrllimited="true" forcelimited="true" forcerange="-3.43233 3.43233" input="pos" biastype="affine" gainprm="20" biasprm="0 -20 -0.30363"/>
+    <general name="RF_hip" joint="RF_hip" ctrlrange="-1.405 1.405" ctrllimited="true" forcelimited="true" forcerange="-3.43233 3.43233" input="pos" biastype="affine" gainprm="20" biasprm="0 -20 -0.377495"/>
+    <general name="RF_knee" joint="RF_knee" ctrlrange="-1.405 1.405" ctrllimited="true" forcelimited="true" forcerange="-3.43233 3.43233" input="pos" biastype="affine" gainprm="20" biasprm="0 -20 -0.303639"/>
+    <general name="LB_hip" joint="LB_hip" ctrlrange="-1.405 1.405" ctrllimited="true" forcelimited="true" forcerange="-3.43233 3.43233" input="pos" biastype="affine" gainprm="20" biasprm="0 -20 -0.377378"/>
+    <general name="LB_knee" joint="LB_knee" ctrlrange="-1.405 1.405" ctrllimited="true" forcelimited="true" forcerange="-3.43233 3.43233" input="pos" biastype="affine" gainprm="20" biasprm="0 -20 -0.30364"/>
+    <general name="RB_hip" joint="RB_hip" ctrlrange="-1.405 1.405" ctrllimited="true" forcelimited="true" forcerange="-3.43233 3.43233" input="pos" biastype="affine" gainprm="20" biasprm="0 -20 -0.377475"/>
+    <general name="RB_knee" joint="RB_knee" ctrlrange="-1.405 1.405" ctrllimited="true" forcelimited="true" forcerange="-3.43233 3.43233" input="pos" biastype="affine" gainprm="20" biasprm="0 -20 -0.303629"/>
+  </actuator>
+</mujoco>
