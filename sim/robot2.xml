@@ -1,7 +1,7 @@
-<mujoco model="folio">
+<mujoco model="robot2">
   <!-- STLs are in mm and share one assembly frame, so scale to meters and place at origin.
        All bodies sit at the origin, so joint positions below are in that same assembly frame. -->
-  <compiler angle="degree" meshdir="../meshes"/>
+  <compiler angle="degree" meshdir="../meshes/robot2"/>
   <option timestep="0.002"/>
 
   <visual>
