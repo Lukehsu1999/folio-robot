@@ -5,7 +5,7 @@
         "sim angle 0 = neutral pose. Sim hip + = counter-clockwise seen from above",
         "(foot forward on right legs, backward on left legs); sim knee + = foot swings forward.",
         "sim_sign and plus_moves_foot measured with direction_test.py on 2026-12-11.",
-        "neutral_deg is the nominal 120 deg used for that test: replace with measured values."
+        "neutral_deg is the nominal 120 deg used for that test (robot2 has no saved neutral pose yet; poses/robot1_neutral.json is robot1 only): replace with measured values."
     ],
     "robot": "robot2",
     "port": "/dev/ttyUSB0",

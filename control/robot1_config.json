@@ -1,0 +1,81 @@
+{
+    "_comment": [
+        "robot1. Load with robot_config.load('robot1').",
+        "servo_deg = neutral_deg + sim_sign * degrees(sim_angle_rad)",
+        "sim angle 0 = neutral pose. Sim hip + = counter-clockwise seen from above (foot forward on right legs, backward on left legs); sim knee + = foot swings backward.",
+        "sim_sign and plus_moves_foot measured with direction_test.py.",
+        "neutral_deg from poses/robot1_neutral.json (robot1 only)."
+    ],
+    "robot": "robot1",
+    "port": "/dev/ttyUSB0",
+    "angle_range_deg": [
+        0.0,
+        240.0
+    ],
+    "servos": {
+        "1": {
+            "name": "Left Front Knee",
+            "leg": "LF",
+            "joint": "knee",
+            "neutral_deg": 126.0,
+            "sim_sign": -1,
+            "plus_moves_foot": "forward"
+        },
+        "2": {
+            "name": "Left Front Hip",
+            "leg": "LF",
+            "joint": "hip",
+            "neutral_deg": 124.32,
+            "sim_sign": -1,
+            "plus_moves_foot": "forward"
+        },
+        "3": {
+            "name": "Right Back Knee",
+            "leg": "RB",
+            "joint": "knee",
+            "neutral_deg": 101.52,
+            "sim_sign": 1,
+            "plus_moves_foot": "backward"
+        },
+        "4": {
+            "name": "Right Back Hip",
+            "leg": "RB",
+            "joint": "hip",
+            "neutral_deg": 124.56,
+            "sim_sign": -1,
+            "plus_moves_foot": "backward"
+        },
+        "5": {
+            "name": "Right Front Knee",
+            "leg": "RF",
+            "joint": "knee",
+            "neutral_deg": 126.96,
+            "sim_sign": -1,
+            "plus_moves_foot": "forward"
+        },
+        "6": {
+            "name": "Right Front Hip",
+            "leg": "RF",
+            "joint": "hip",
+            "neutral_deg": 108.96,
+            "sim_sign": 1,
+            "plus_moves_foot": "forward"
+        },
+        "7": {
+            "name": "Left Back Hip",
+            "leg": "LB",
+            "joint": "hip",
+            "neutral_deg": 119.76,
+            "sim_sign": 1,
+            "plus_moves_foot": "backward"
+        },
+        "8": {
+            "name": "Left Back Knee",
+            "leg": "LB",
+            "joint": "knee",
+            "neutral_deg": 131.28,
+            "sim_sign": 1,
+            "plus_moves_foot": "backward"
+        }
+    }
+}

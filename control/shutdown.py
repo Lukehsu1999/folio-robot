@@ -17,7 +17,7 @@ PORT = "/dev/ttyUSB0"
 POSE_FILE = (
     Path(__file__).resolve().parent
     / "poses"
-    / "neutral.json"
+    / "robot1_neutral.json"   # robot1 only
 )
 
 MOVE_TIME = 2500       # milliseconds

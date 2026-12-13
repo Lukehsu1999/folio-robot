@@ -1,6 +1,6 @@
 # Folio simulation (MuJoCo)
 
-A physics model of Folio built from the CAD meshes in `../meshes`, plus tools to watch it walk,
+A physics model of Folio built from the CAD meshes in `../meshes/robot2`, plus tools to watch it walk,
 search gait parameters, and render the figures and videos for the simulation report.
 
 ## Setup
@@ -22,6 +22,7 @@ python3 -m venv .venv
 .venv/bin/mjpython sim/walk_viewer.py                    # fastest gait: sinusoidal crawl
 .venv/bin/mjpython sim/walk_viewer.py --gait bound --slow 4
 .venv/bin/mjpython sim/walk_viewer.py --gait hw_crawl    # same trajectory as control/walk.py
+.venv/bin/mjpython sim/walk_viewer.py --robot robot1     # robot1's best gait (sine bound)
 ```
 
 `walk_viewer.py` presets: `sine_crawl` (default), `trot`, `bound`, `pace`, `crawl`, `hw_crawl`,
@@ -32,15 +33,16 @@ python3 -m venv .venv
 
 | File | What it does |
 |---|---|
-| `folio.xml` | MJCF robot model (MuJoCo's counterpart of URDF) |
+| `robot2.xml` | MJCF robot model (MuJoCo's counterpart of URDF) |
 | `folio_sim.py` | Library: kinematics, gait generators, environments, simulation loop, speed measurement |
-| `view.py` | Opens the model in the MuJoCo viewer |
+| `view.py` | Opens a model in the MuJoCo viewer (`view.py robot1`; default robot2) |
 | `walk_viewer.py` | Runs a gait live in the viewer |
-| `sweep.py` | Grid-searches gait parameters; writes `out/sweep.csv` |
+| `sweep.py` | Grid-searches gait parameters (`--robot robot1`); writes `out/sweep_<robot>.csv` |
+| `robust_sweep.py` | Ranks gaits by mean speed over 9 real-world conditions; writes `out/robust_<robot>.csv` |
 | `make_media.py` | Renders screenshots, videos, frame strips and plots into `out/` |
 | `out/` | Generated results (git-ignored; recreate with the two scripts above) |
 
-## The model (`folio.xml`)
+## The model (`robot2.xml`)
 
 - **Frame.** The STLs are in millimetres and share the CAD assembly frame, so every body sits at
   the origin with `scale="0.001"`. The front legs are at x = -5 mm and the back legs at x = 185 mm,
@@ -94,11 +96,104 @@ None of the 1,584 sweep runs fell over. The robot tips over only when pushed sid
 10 N. Expect the real robot to be slower: masses are estimated and parts cannot collide with each
 other in the model.
 
+## Reinforcement learning
+
+Experimental PPO training lives in [`rl/`](rl/README.md) (not needed for the tools above).
+
+## robot1 (`robot1.xml`)
+
+`folio_sim` holds a profile per robot (`ROBOT1`, `ROBOT2`): geometry, joint names and forward
+direction. robot1's forward is +x, and its joints are named `LF_hip`/`LF_knee`. Foot sites are
+added at load time; the xml is unchanged. Every function takes `robot=` and defaults to robot2.
+The sim uses robot2's 0.16 s / 60° slew limit for robot1 by default. The real robot1 servos
+are slower; see [Real robot1 results](#real-robot1-results).
+
+The same 1,584-run sweep (friction 0.8) gives 518 stable gaits. The top three, run for 10 s:
+
+| Gait | Nominal | Friction 0.3 / 0.4 / 1.0 | Uphill 5° | Wind 3 N | Bumps |
+|---|---|---|---|---|---|
+| **Sine bound** (T = 0.25 s, 15° stride, 25° lift) | **0.373 m/s** | 0.419 / 0.422 / 0.366 | 0.250 | 0.432 | 0.379 |
+| Sine crawl (T = 0.25 s, 20°, 35°) | 0.317 | 0.312 / 0.295 / 0.078 | 0.141 | falls | 0.290 |
+| Sine trot (T = 0.4 s, 20°, 35°) | 0.297 | 0.281 / 0.286 / 0.322 | falls | falls | falls |
+
+In these first tests (ideal model plus one change at a time) the bound is the only one that
+never fell, but see the robustness results below: it is a narrow sweet spot. Its peak torque (1.6 N·m) is half the 3.43 N·m
+limit. It drifts sideways 1-8% of the distance walked on flat ground, more with wind or a slope.
+The crawl and trot often hit the torque limit. T = 0.25 s is the shortest period in the grid.
+
+### Robustness: the bound is a sweet spot, the trot is robust
+
+Changing one setting at a time shows the bound depends on exact timing. A 0.2 or 0.4 s cycle,
+35° of knee lift, a 25° stride or servos at 0.22 s / 60° all flip it over backward. Its
+speed comes from the knee lift catching the body's bounce in sync, not from stride length.
+Friction (0.2-1.2) and total mass (±40%) change its speed by less than 10%. Moving the body's
+centre of mass 15 mm forward adds about 15% speed and reduces the nose-up pitch.
+
+To choose a gait for the real robot, `robust_sweep.py` re-runs every gait that walks in
+ideal conditions under 8 more (see below), then the best candidates were cross-checked on 72
+combinations: friction 0.2/0.3/0.5/0.8 × back calves equal or 5 mm short × servo speed
+0.16/0.25/0.35 s / 60° × centre of mass −15/0/+15 mm:
+
+| Gait (robot1) | Ideal | Mean | Worst | Falls | Drift |
+|---|---|---|---|---|---|
+| Bound (T = 0.25 s, 15°, 25°): `robot1_walk.py` | 0.37 m/s | 0.15 | −0.12 | 8/72 | 9% |
+| **Trot (T = 0.25 s, 20°, 25°, knee backward): `robot1_trot.py`** | 0.26 | **0.32** | 0.00 | 4/72 | 4% |
+| Trot (T = 0.25 s, 15°, 25°, knee forward) | 0.30 | 0.23 | **0.08** | **0/72** | 5% |
+| Trot (T = 0.3 s, 20°, 15°, knee backward) | 0.14 | 0.26 | −0.06 | 0/72 | 8% |
+
+The bound's real-like mean (0.15 m/s) matches the 0.15 m/s measured on the real robot. The
+`robot1_trot.py` trot is the fastest; its 4 falls all combine grippy feet (friction 0.8) with
+the centre of mass 15 mm forward, so it suits the plastic feet. Trots keep two diagonal feet
+down and pitch at most about 4°; slowed 2× or 4× they did not fall. In the viewer:
+`walk_viewer.py --robot robot1 --gait r1_trot`.
+
+### Real robot1 results
+
+Walk logs (`control/sim_gait.py --log`, analysed by `control/analyze_walk_log.py`) measured the
+real servos at about **190°/s for the hips (0.32 s / 60°) and 130°/s for the knees
+(0.46 s / 60°)**, with about 20 ms delay. A sim with those speeds reproduced the measured hip
+swing to within 0.3°.
+
+| Gait (real robot1) | Result |
+|---|---|
+| Bound, T = 0.25 s (`robot1_walk.py`) | ~0.15 m/s, fell over backward |
+| Trot, T = 0.25 s, 20°, 25° (`robot1_trot.py`) | hips reach only ±9.4° of ±20° (servos too slow) |
+| **Trot, T = 0.5 s, 25°, 25°, knee backward (`robot1_trot_calibrated.py`)** | hips ±20.7° (82%), knees 91-93%, lag 72-81 ms; fast, straight on a wooden floor, wanders on carpet |
+
+The calibrated trot gives 0.23 m/s mean and 0.21 m/s worst with no falls over 12 conditions in
+the sim with the measured servo speeds, using 1.6 of 3.43 N·m. On the robot it is preset
+`r1_trot_cal` in `control/sim_gait.py`.
+
+## Robust search: robot1 vs robot2 (`robust_sweep.py`)
+
+Stage 1 runs the 1,584-gait grid in ideal conditions. Stage 2 runs every gait that walks
+(≥ 3 cm/s, no fall) under 8 changes: friction 0.3, servos 0.25 and 0.35 s / 60°, back calves
+5 mm short, centre of mass ±15 mm, +25% mass, and all combined. Gaits are ranked by mean speed
+over the 9 conditions, counting a fall as 0.
+
+| | robot1 | robot2 |
+|---|---|---|
+| Mass, standing CoM height | 1.85 kg, 172 mm | 1.18 kg, 130 mm |
+| Gaits that walk / never fell in 9 conditions | 474 / 349 (74%) | 587 / 572 (97%) |
+| Fastest, ideal conditions | 0.37 m/s (bound; 1 fall in 9) | 0.24 m/s (bound) |
+| Best robust mean | **0.27 m/s** (trot) | **0.17 m/s** (trot / sine crawl) |
+| Relative to size | 1.6 CoM heights/s | 1.3 CoM heights/s |
+| Torque used by the top robust gaits | 2.7-3.4 of 3.43 N·m | 1.2-1.3 of 1.67 N·m |
+| Servos 0.35 s / 60° (vs 0.16) | −54% | −69% |
+| Friction 0.3 / back calves −5 mm | +34% / +30% | −3% / −2% |
+| Centre of mass +15 mm forward | +11% | +8% |
+
+robot1 is faster but less forgiving and works its servos near their limit. robot2 is slower
+but very forgiving, with the most torque headroom. Servo speed matters most for both. robot1's
+top gaits go faster with slippery feet or shorter back calves, which suggests the feet scuff
+the ground during the swing in the ideal model.
+
 ## Regenerating results
 
 ```bash
 cd sim
-../.venv/bin/python sweep.py        # ~10-75 min depending on load; out/sweep.csv + sweep.log
+../.venv/bin/python sweep.py                  # robot2, ~3 min on 8 cores; out/sweep_robot2.csv
+../.venv/bin/python sweep.py --robot robot1   # robot1; out/sweep_robot1.csv
 ../.venv/bin/python make_media.py   # ~10 min; videos, plots, results.json in out/
 ```
 

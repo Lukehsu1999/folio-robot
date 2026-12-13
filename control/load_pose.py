@@ -99,7 +99,7 @@ def main():
 
     parser.add_argument(
         "pose",
-        help="Pose filename, e.g. neutral.json"
+        help="Pose filename, e.g. robot1_neutral.json"
     )
 
     parser.add_argument(

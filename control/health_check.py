@@ -7,13 +7,27 @@ from pylx16a.lx16a import LX16A
 
 PORT = "/dev/ttyUSB0"
 
+# For Robot 1:
+# PORT = "/dev/ttyUSB0"
+# SERVO_MAP = {
+#     1: "Left Front Knee",
+#     2: "Left Front Hip",
+#     3: "Right Back Knee",
+#     4: "Right Back Hip",
+#     5: "Right Front Knee",
+#     6: "Right Front Hip",
+#     7: "Left Back Hip",
+#     8: "Left Back Knee",
+# }
+
+# For Robot 2:
 SERVO_MAP = {
-    1: "Left Front Knee",
-    2: "Left Front Hip",
-    3: "Right Back Knee",
-    4: "Right Back Hip",
-    5: "Right Front Knee",
-    6: "Right Front Hip",
+    1: "Right Front Hip",
+    2: "Right Front Knee",
+    3: "Left Front Hip",
+    4: "Left Front Knee",
+    5: "Right Back Hip",
+    6: "Right Back Knee",
     7: "Left Back Hip",
     8: "Left Back Knee",
 }

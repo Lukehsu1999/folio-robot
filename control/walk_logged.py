@@ -4,7 +4,7 @@
 Folio quadruped walking controller.
 
 Example:
-    python3 walk_logged.py --pose neutral.json --cycles 10 \
+    python3 walk_logged.py --pose robot1_neutral.json --cycles 10 \
         --period 1.0 --stride 20 --lift 30 --duty 0.8
 """
 
@@ -377,7 +377,7 @@ def main():
 
     parser.add_argument(
         "--pose",
-        default="neutral.json",
+        default="robot1_neutral.json",
         help="Neutral pose JSON file"
     )
 

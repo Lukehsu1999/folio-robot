@@ -221,5 +221,6 @@ __marimo__/
 
 # Folio: generated simulation output and report build
 sim/out/
+sim/rl/out/
 report/
 .DS_Store
