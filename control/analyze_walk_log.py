@@ -1,6 +1,6 @@
-"""Analyse a walk log from sim_gait.py --log / robot1_walk.py --log.
+"""Analyse a walk log from walk.py --log.
 
-    python3 analyze_walk_log.py logs/robot1_r1_bound_20261211_153000.csv
+    python3 analyze_walk_log.py logs/robot1_trot_cal_20261213_153000.csv
     python3 analyze_walk_log.py logs/*.csv        # several logs, one after another
 
 Each update of the walk read one servo's actual angle (servos in turn), so every servo is
@@ -126,7 +126,7 @@ def report(path):
             l, rr = sum(left) / len(left), sum(right) / len(right)
             print(f"Left hips reach {l * 100:.0f}%, right hips {rr * 100:.0f}%"
                   + ("  <-- uneven: that side takes shorter steps" if abs(l - rr) > 0.1 else ""))
-        print("(robot1 sim, bound: hips ±14.5° -> 0.34 m/s, ±10.6° -> 0.13 m/s, ±8° -> 0.08 m/s)")
+        print("(robot1, robot1_trot_cal on 2026-12-13: hips ±20.7° of ±25°, 82-83%; walked straight on wood)")
     return r
 
 

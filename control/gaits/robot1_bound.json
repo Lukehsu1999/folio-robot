@@ -1,0 +1,15 @@
+{
+    "robot": "robot1",
+    "kind": "sine",
+    "pattern": "bound",
+    "period": 0.25,
+    "stride": 15,
+    "lift": 25,
+    "duty": 0.5,
+    "knee_sign": 1,
+    "notes": [
+        "Fastest robot1 gait in ideal sim conditions (0.37 m/s), but a narrow timing sweet spot:",
+        "0.15 m/s mean over 72 real-like conditions, 8 falls. Can flip over backward, especially with --slow.",
+        "Real robot: ~0.15 m/s, then fell backward."
+    ]
+}

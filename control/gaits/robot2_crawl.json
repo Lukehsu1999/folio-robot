@@ -1,0 +1,13 @@
+{
+    "robot": "robot2",
+    "kind": "crawl_hw",
+    "pattern": "crawl",
+    "period": 1.5,
+    "stride": 20,
+    "lift": 45,
+    "duty": 0.8,
+    "knee_sign": 1,
+    "notes": [
+        "robot2 crawl in the style of the original walk.py, faster cycle. Three feet always down."
+    ]
+}

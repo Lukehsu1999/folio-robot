@@ -1,90 +1,55 @@
+"""Move every servo a little in the direction that moves its foot FORWARD, then back.
+A quick check that all servos respond and the directions in robots/<robot>.json are right.
 
+    python3 test_all_servos.py --robot robot1
+    python3 test_all_servos.py --robot robot1 --angle 15
+"""
+import argparse
 import time
-from pylx16a.lx16a import LX16A
 
-PORT = "/dev/ttyUSB0"
-TEST_ANGLE = 10
-MOVE_TIME = 1500
+from robot import add_robot_arg, connect, load_robot, read_angles
 
-SERVO_MAP = {
-    1: "Left Front Knee",
-    2: "Left Front Hip",
-    3: "Right Back Knee",
-    4: "Right Back Hip",
-    5: "Right Front Knee",
-    6: "Right Front Hip",
-    7: "Left Back Hip",
-    8: "Left Back Knee",
-}
+MOVE_TIME = 1500     # ms
 
-front_direction = {
-    1: +1,
-    2: +1,
-    3: -1,
-    4: -1,
-    5: +1,
-    6: +1,
-    7: -1,
-    8: -1,
-}
+parser = argparse.ArgumentParser(description="Nudge every servo forward and back")
+add_robot_arg(parser)
+parser.add_argument("--angle", type=float, default=10.0, help="nudge, deg (default 10)")
+args = parser.parse_args()
+if not 0 < args.angle <= 30:
+    parser.error("--angle must be between 0 and 30")
 
-LX16A.initialize(PORT)
+cfg = load_robot(args.robot)
+servos = connect(cfg)
 
-servos = {}
-start_angles = {}
+start_angles = read_angles(servos)
 target_angles = {}
 
-print("=== FOLIO FORWARD MOVEMENT TEST ===")
+print(f"=== {args.robot.upper()} FORWARD MOVEMENT TEST ===")
 
-# Read current servo positions
-for sid, name in SERVO_MAP.items():
-    servo = LX16A(sid)
-    servos[sid] = servo
-
-    start = servo.get_physical_angle()
-    target = start + front_direction[sid] * TEST_ANGLE
-
-    if not 0 <= target <= 240:
-        raise ValueError(
-            f"Servo {sid}: target {target:.2f} out of range"
-        )
-
-    start_angles[sid] = start
+for sid in cfg.ids:
+    start = start_angles[sid]
+    target = cfg.check_angle(sid, start + cfg.forward_sign(sid) * args.angle)
     target_angles[sid] = target
-
-    print(
-        f"Servo {sid} ({name}): "
-        f"{start:.2f} -> {target:.2f}"
-    )
+    print(f"Servo {sid} ({cfg.name(sid)}): {start:.2f} -> {target:.2f}")
 
 input("\nConfirm clearance. Press Enter to move forward...")
 
-# Move all eight servos
 for sid, servo in servos.items():
     servo.move(target_angles[sid], time=MOVE_TIME)
-
 time.sleep(MOVE_TIME / 1000 + 0.5)
 
 print("\n=== Current Positions ===")
-for sid, servo in servos.items():
-    print(
-        f"Servo {sid}: "
-        f"{servo.get_physical_angle():.2f}°"
-    )
+for sid, angle in read_angles(servos).items():
+    print(f"Servo {sid}: {angle:.2f}°")
 
 input("\nPress Enter to return to starting positions...")
 
-# Return to starting positions
 for sid, servo in servos.items():
     servo.move(start_angles[sid], time=MOVE_TIME)
-
 time.sleep(MOVE_TIME / 1000 + 0.5)
 
 print("\n=== Final Positions ===")
-for sid, servo in servos.items():
-    print(
-        f"Servo {sid}: "
-        f"{servo.get_physical_angle():.2f}°"
-    )
+for sid, angle in read_angles(servos).items():
+    print(f"Servo {sid}: {angle:.2f}°")
 
 print("\nTest completed!")

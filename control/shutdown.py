@@ -1,38 +1,27 @@
 
+"""Safe shutdown: return to the robot's neutral pose, check it got there, then (optionally)
+power off the Pi.
+
+    python3 shutdown.py --robot robot1
+    python3 shutdown.py --robot robot1 --no-poweroff
+"""
 import argparse
-import json
 import math
 import subprocess
 import time
-from pathlib import Path
 
-from pylx16a.lx16a import LX16A
+from robot import add_robot_arg, connect, load_robot
 
 
 # ==========================================
-# FOLIO - SAFE SHUTDOWN
+# SAFE SHUTDOWN
 # ==========================================
-
-PORT = "/dev/ttyUSB0"
-POSE_FILE = (
-    Path(__file__).resolve().parent
-    / "poses"
-    / "robot1_neutral.json"   # robot1 only
-)
 
 MOVE_TIME = 2500       # milliseconds
 ANGLE_TOLERANCE = 5.0  # degrees
 
-SERVO_MAP = {
-    1: "Left Front Knee",
-    2: "Left Front Hip",
-    3: "Right Back Knee",
-    4: "Right Back Hip",
-    5: "Right Front Knee",
-    6: "Right Front Hip",
-    7: "Left Back Hip",
-    8: "Left Back Knee",
-}
+CFG = None           # robots/<robot>.json, loaded in main()
+SERVO_MAP = {}       # {id: name}
 
 
 # ==========================================
@@ -94,13 +83,7 @@ def print_pi_status():
 # ==========================================
 
 def load_neutral():
-    with open(POSE_FILE, "r") as f:
-        data = json.load(f)
-
-    pose = {
-        int(sid): float(angle)
-        for sid, angle in data.items()
-    }
+    pose = dict(CFG.neutral)
 
     if set(pose) != set(SERVO_MAP):
         raise ValueError(
@@ -117,14 +100,7 @@ def load_neutral():
 
 
 def connect_servos():
-    LX16A.initialize(PORT)
-
-    servos = {}
-
-    for sid in SERVO_MAP:
-        servos[sid] = LX16A(sid)
-
-    return servos
+    return connect(CFG)
 
 
 def read_angles(servos):
@@ -209,9 +185,11 @@ def verify_neutral(servos, neutral):
 # ==========================================
 
 def main():
+    global CFG, SERVO_MAP
     parser = argparse.ArgumentParser(
-        description="Folio safe shutdown"
+        description="Safe shutdown"
     )
+    add_robot_arg(parser)
 
     parser.add_argument(
         "--no-poweroff",
@@ -220,9 +198,11 @@ def main():
     )
 
     args = parser.parse_args()
+    CFG = load_robot(args.robot)
+    SERVO_MAP = {sid: CFG.name(sid) for sid in CFG.ids}
 
     print("\n================================")
-    print("       FOLIO SHUTDOWN")
+    print(f"       {args.robot.upper()} SHUTDOWN")
     print("================================")
 
     print_pi_status()

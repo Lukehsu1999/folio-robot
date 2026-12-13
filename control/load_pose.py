@@ -1,23 +1,17 @@
+"""Move the robot to a pose saved with save_pose.py (poses/<robot>_<name>.json).
 
+    python3 load_pose.py --robot robot1 neutral
+    python3 load_pose.py --robot robot1 robot1_neutral.json   # the file name works too
+"""
 import argparse
 import json
 import time
 from pathlib import Path
-from pylx16a.lx16a import LX16A
 
-PORT = "/dev/ttyUSB0"
+from robot import add_robot_arg, connect, load_robot
+
 POSE_DIR = Path(__file__).resolve().parent / "poses"
-
-SERVO_MAP = {
-    1: "Left Front Knee",
-    2: "Left Front Hip",
-    3: "Right Back Knee",
-    4: "Right Back Hip",
-    5: "Right Front Knee",
-    6: "Right Front Hip",
-    7: "Left Back Hip",
-    8: "Left Back Knee",
-}
+SERVO_MAP = {}       # {id: name}, from robots/<robot>.json in main()
 
 
 def load_pose(filename):
@@ -47,17 +41,14 @@ def load_pose(filename):
     return angles
 
 
-def move_to_pose(angles, duration=2000):
+def move_to_pose(cfg, angles, duration=2000):
     """Move all eight servos to the target pose."""
-    LX16A.initialize(PORT)
+    servos = connect(cfg)
 
-    servos = {}
-
-    print("\n=== FOLIO POSE TRANSITION ===")
+    print(f"\n=== {cfg.robot.upper()} POSE TRANSITION ===")
 
     for sid, name in SERVO_MAP.items():
-        servo = LX16A(sid)
-        servos[sid] = servo
+        servo = servos[sid]
 
         current = servo.get_physical_angle()
         target = angles[sid]
@@ -93,13 +84,15 @@ def move_to_pose(angles, duration=2000):
 
 
 def main():
+    global SERVO_MAP
     parser = argparse.ArgumentParser(
-        description="Move Folio to a saved pose"
+        description="Move the robot to a saved pose"
     )
+    add_robot_arg(parser)
 
     parser.add_argument(
         "pose",
-        help="Pose filename, e.g. robot1_neutral.json"
+        help="Pose name, e.g. neutral (-> poses/<robot>_neutral.json), or a file name"
     )
 
     parser.add_argument(
@@ -112,16 +105,16 @@ def main():
     args = parser.parse_args()
 
     if Path(args.pose).name != args.pose:
-        parser.error("Provide a filename, not a path")
-
-    if not args.pose.endswith(".json"):
-        parser.error("Pose filename must end with .json")
+        parser.error("Provide a pose name or file name, not a path")
 
     if args.duration <= 0:
         parser.error("Duration must be positive")
 
-    angles = load_pose(args.pose)
-    move_to_pose(angles, duration=args.duration)
+    cfg = load_robot(args.robot)
+    SERVO_MAP = {sid: cfg.name(sid) for sid in cfg.ids}
+    filename = args.pose if args.pose.endswith(".json") else f"{args.robot}_{args.pose}.json"
+    angles = load_pose(filename)
+    move_to_pose(cfg, angles, duration=args.duration)
 
 
 if __name__ == "__main__":

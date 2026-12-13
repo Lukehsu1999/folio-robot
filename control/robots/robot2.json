@@ -1,0 +1,81 @@
+{
+    "_comment": [
+        "robot2 (the first robot modelled in sim/). Used by every script in control/ with --robot robot2.",
+        "servo_deg = neutral_deg + sim_sign * degrees(sim_angle_rad)",
+        "sim angle 0 = neutral pose. Sim hip + = counter-clockwise seen from above (foot forward on right legs, backward on left legs); sim knee + = foot swings forward.",
+        "sim_sign and plus_moves_foot measured with direction_test.py on 2026-12-11.",
+        "neutral_deg is the nominal 120 deg used for that test, not measured: pose the robot and run save_pose.py --robot robot2 neutral --as-neutral."
+    ],
+    "robot": "robot2",
+    "port": "/dev/ttyUSB0",
+    "angle_range_deg": [
+        0.0,
+        240.0
+    ],
+    "servos": {
+        "1": {
+            "name": "Right Front Hip",
+            "leg": "RF",
+            "joint": "hip",
+            "neutral_deg": 120.0,
+            "sim_sign": 1,
+            "plus_moves_foot": "forward"
+        },
+        "2": {
+            "name": "Right Front Knee",
+            "leg": "RF",
+            "joint": "knee",
+            "neutral_deg": 120.0,
+            "sim_sign": 1,
+            "plus_moves_foot": "forward"
+        },
+        "3": {
+            "name": "Left Front Hip",
+            "leg": "LF",
+            "joint": "hip",
+            "neutral_deg": 120.0,
+            "sim_sign": 1,
+            "plus_moves_foot": "backward"
+        },
+        "4": {
+            "name": "Left Front Knee",
+            "leg": "LF",
+            "joint": "knee",
+            "neutral_deg": 120.0,
+            "sim_sign": -1,
+            "plus_moves_foot": "backward"
+        },
+        "5": {
+            "name": "Right Back Hip",
+            "leg": "RB",
+            "joint": "hip",
+            "neutral_deg": 120.0,
+            "sim_sign": 1,
+            "plus_moves_foot": "forward"
+        },
+        "6": {
+            "name": "Right Back Knee",
+            "leg": "RB",
+            "joint": "knee",
+            "neutral_deg": 120.0,
+            "sim_sign": 1,
+            "plus_moves_foot": "forward"
+        },
+        "7": {
+            "name": "Left Back Hip",
+            "leg": "LB",
+            "joint": "hip",
+            "neutral_deg": 120.0,
+            "sim_sign": 1,
+            "plus_moves_foot": "backward"
+        },
+        "8": {
+            "name": "Left Back Knee",
+            "leg": "LB",
+            "joint": "knee",
+            "neutral_deg": 120.0,
+            "sim_sign": -1,
+            "plus_moves_foot": "backward"
+        }
+    }
+}

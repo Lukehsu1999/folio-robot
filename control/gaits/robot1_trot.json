@@ -1,0 +1,16 @@
+{
+    "robot": "robot1",
+    "kind": "sine",
+    "pattern": "trot",
+    "period": 0.25,
+    "stride": 20,
+    "lift": 25,
+    "duty": 0.5,
+    "knee_sign": -1,
+    "notes": [
+        "Fastest robot1 gait under real-like conditions in the sim with ideal (0.16 s / 60 deg) servos:",
+        "0.32 m/s mean over 72 conditions, 4 falls (all friction 0.8 + centre of mass 15 mm forward).",
+        "On the real robot the servos are too slow for a 0.25 s cycle: hips reached only +-9.4 of +-20 deg.",
+        "Use robot1_trot_cal instead."
+    ]
+}

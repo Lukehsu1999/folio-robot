@@ -1,0 +1,18 @@
+{
+    "robot": "robot1",
+    "kind": "sine",
+    "pattern": "trot",
+    "period": 0.5,
+    "stride": 25,
+    "lift": 25,
+    "duty": 0.5,
+    "knee_sign": -1,
+    "notes": [
+        "BEST TESTED (2026-12-13): fast, walks straight on a wooden floor; wanders on carpet.",
+        "robot1_trot slowed to what the real servos can follow: the walk logs measured hips at ~190 deg/s",
+        "(0.32 s / 60 deg) and knees at ~130 deg/s (0.46 s / 60 deg), ~20 ms delay.",
+        "Real robot: hips swing +-20.7 deg (82-83% of commanded), knees 91-93%, lag 72-81 ms.",
+        "Sim with the measured servo speeds: 0.22 m/s mean, 0.17 worst, 0 falls in 25 conditions, 1.8 of 3.43 N*m.",
+        "Diagonal legs move together (LF+RB, then RF+LB); the knee swings the foot BACKWARD."
+    ]
+}

@@ -1,0 +1,13 @@
+{
+    "robot": "robot2",
+    "kind": "sine",
+    "pattern": "pace",
+    "period": 0.4,
+    "stride": 20,
+    "lift": 45,
+    "duty": 0.5,
+    "knee_sign": 1,
+    "notes": [
+        "robot2 sine pace from the sim sweep. Not yet tested on the real robot2."
+    ]
+}

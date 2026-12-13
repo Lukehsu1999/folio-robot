@@ -1,36 +1,20 @@
 
+"""Check the Pi (temperature, power) and read every servo (angle, temperature, voltage).
+Reads only: nothing moves.
+
+    python3 health_check.py --robot robot1
+"""
+import argparse
 import os
-import time
 import subprocess
 from datetime import datetime
+
 from pylx16a.lx16a import LX16A
 
+from robot import add_robot_arg, load_robot
+
 PORT = "/dev/ttyUSB0"
-
-# For Robot 1:
-# PORT = "/dev/ttyUSB0"
-# SERVO_MAP = {
-#     1: "Left Front Knee",
-#     2: "Left Front Hip",
-#     3: "Right Back Knee",
-#     4: "Right Back Hip",
-#     5: "Right Front Knee",
-#     6: "Right Front Hip",
-#     7: "Left Back Hip",
-#     8: "Left Back Knee",
-# }
-
-# For Robot 2:
-SERVO_MAP = {
-    1: "Right Front Hip",
-    2: "Right Front Knee",
-    3: "Left Front Hip",
-    4: "Left Front Knee",
-    5: "Right Back Hip",
-    6: "Right Back Knee",
-    7: "Left Back Hip",
-    8: "Left Back Knee",
-}
+SERVO_MAP = {}       # {id: name}, from robots/<robot>.json in main()
 
 # Initial warning thresholds; adjust after validation
 CPU_TEMP_WARN = 75.0
@@ -164,7 +148,7 @@ def check_servos():
             warnings.append(f"Servo {sid}: communication failed")
             print(f"Servo {sid} ({name}): OFFLINE ({e})")
 
-    print(f"\nConnected: {connected}/8")
+    print(f"\nConnected: {connected}/{len(SERVO_MAP)}")
 
     if warnings:
         print("\n=== Warnings ===")
@@ -175,8 +159,16 @@ def check_servos():
 
 
 def main():
+    global PORT, SERVO_MAP
+    parser = argparse.ArgumentParser(description="Robot health check (reads only)")
+    add_robot_arg(parser)
+    args = parser.parse_args()
+    cfg = load_robot(args.robot)
+    PORT = cfg.port
+    SERVO_MAP = {sid: cfg.name(sid) for sid in cfg.ids}
+
     print("=" * 45)
-    print("ROBOT HEALTH CHECK")
+    print(f"ROBOT HEALTH CHECK: {args.robot}")
     print(datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
     print("=" * 45)
 

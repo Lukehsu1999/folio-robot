@@ -1,10 +1,10 @@
 {
     "_comment": [
-        "robot1. Load with robot_config.load('robot1').",
+        "robot1. Used by every script in control/ with --robot robot1 (robot.load_robot('robot1')).",
         "servo_deg = neutral_deg + sim_sign * degrees(sim_angle_rad)",
         "sim angle 0 = neutral pose. Sim hip + = counter-clockwise seen from above (foot forward on right legs, backward on left legs); sim knee + = foot swings backward.",
         "sim_sign and plus_moves_foot measured with direction_test.py.",
-        "neutral_deg from poses/robot1_neutral.json (robot1 only)."
+        "neutral_deg saved with save_pose.py (also kept as poses/robot1_neutral.json); update it with save_pose.py --robot robot1 neutral --as-neutral."
     ],
     "robot": "robot1",
     "port": "/dev/ttyUSB0",

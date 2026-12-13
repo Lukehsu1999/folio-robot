@@ -12,6 +12,7 @@ Conventions
 from __future__ import annotations
 
 import math
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -19,6 +20,19 @@ import mujoco
 import numpy as np
 
 SIM_DIR = Path(__file__).resolve().parent
+CONTROL_DIR = SIM_DIR.parent / "control"
+
+
+def _import_control_gait():
+    """Import control/gait.py (the robot's code) without putting all of control/ on sys.path."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("folio_control_gait", CONTROL_DIR / "gait.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod      # so dataclasses and pickling can find it
+    spec.loader.exec_module(mod)
+    return mod
+
+
 LEGS = ["LF", "LB", "RB", "RF"]
 LEG_NAME = {"LF": "LeftFront", "LB": "LeftBack", "RB": "RightBack", "RF": "RightFront"}
 
@@ -154,85 +168,29 @@ HIP_FWD = HIP_FWD_BY_ROBOT["robot2"]
 # ---------------------------------------------------------------------------
 # Gaits: each returns a function t -> {leg: (hip, knee)} in radians
 # ---------------------------------------------------------------------------
-PATTERNS = {
-    # phase offsets (fraction of a cycle) per leg
-    "crawl": {"LF": 0.80, "RB": 0.55, "RF": 0.30, "LB": 0.05},  # same as control/walk.py
-    "trot": {"LF": 0.0, "RB": 0.0, "RF": 0.5, "LB": 0.5},
-    "pace": {"LF": 0.0, "LB": 0.0, "RF": 0.5, "RB": 0.5},
-    "bound": {"LF": 0.0, "RF": 0.0, "LB": 0.5, "RB": 0.5},
-    "pronk": {"LF": 0.0, "RF": 0.0, "LB": 0.0, "RB": 0.0},
-}
+# The gait maths lives in control/gait.py, shared with the real robot (walk.py). This Gait adds
+# the 'ik' kind, which needs the kinematics above.
+_gaitlib = _import_control_gait()
+PATTERNS = _gaitlib.PATTERNS
+for _name, _r in ROBOTS.items():     # the shared signs must match each robot's geometry
+    assert _gaitlib.HIP_FWD[_name] == HIP_FWD_BY_ROBOT[_name], f"{_name}: hip signs differ"
+    assert _gaitlib.KNEE_FWD[_name] == KNEE_FWD_BY_ROBOT[_name], f"{_name}: knee signs differ"
 
 
-def _smoothstep(x: float) -> float:
-    x = min(1.0, max(0.0, x))
-    return x * x * (3 - 2 * x)
+class Gait(_gaitlib.Gait):
+    """control/gait.Gait (kinds 'sine', 'crawl_hw') plus 'ik': a Cartesian foot path solved
+    with inverse kinematics. Call it with t (s) -> {leg: (hip, knee)} in radians."""
+
+    def leg_ik(self, leg, forward, up, knee_sign):
+        return ik(leg, forward, up, knee_sign, self.robot)
 
 
-def _ramp(t: float, period: float) -> float:
-    """Fade the motion in over the first cycle (as walk.py does)."""
-    return min(1.0, t / max(period, 1e-6))
+list_gaits = _gaitlib.list_gaits     # names of the files in control/gaits/
 
 
-@dataclass
-class Gait:
-    kind: str = "sine"           # "sine" | "crawl_hw" | "ik"
-    pattern: str = "trot"
-    period: float = 0.6          # s per gait cycle
-    stride: float = 20.0         # deg (joint gaits) or mm half-stride (ik)
-    lift: float = 30.0           # deg knee (joint gaits) or mm foot lift (ik)
-    duty: float = 0.5            # stance fraction (crawl_hw / ik)
-    knee_sign: float = 1.0       # +1: knee bends the foot forward during swing
-    direction: float = 1.0       # +1 forward, -1 backward
-    turn: float = 0.0            # -1..1: shrink one side's stride to turn
-    robot: str = "robot2"
-
-    def label(self) -> str:
-        unit = "mm" if self.kind == "ik" else "deg"
-        return (f"{self.kind}/{self.pattern} T={self.period:.2f}s stride={self.stride:g}{unit} "
-                f"lift={self.lift:g}{unit} duty={self.duty:.2f}")
-
-    def __call__(self, t: float) -> dict[str, tuple[float, float]]:
-        out = {}
-        amp = _ramp(t, self.period)
-        hip_fwd = HIP_FWD_BY_ROBOT[self.robot]
-        knee_fwd = KNEE_FWD_BY_ROBOT[self.robot]
-        for leg in LEGS:
-            ks = self.knee_sign * knee_fwd[leg]   # raw knee sign for this robot
-            phase = (t / self.period + PATTERNS[self.pattern][leg]) % 1.0
-            side = 1.0 - self.turn if leg in ("LF", "LB") else 1.0 + self.turn
-            if self.kind == "sine":
-                # Pure sinusoid: hip sweeps sin(phi); knee lifts on the half-cycle where the
-                # foot moves forward (cos(phi) > 0), i.e. the swing phase.
-                phi = 2 * math.pi * phase
-                hip = hip_fwd[leg] * math.radians(self.stride) * math.sin(phi)
-                knee = ks * math.radians(self.lift) * max(0.0, math.cos(phi))
-                out[leg] = (self.direction * side * amp * hip, amp * knee)
-            elif self.kind == "crawl_hw":
-                # Port of control/walk.py leg_trajectory(): smoothstep stance/swing.
-                if phase < self.duty:
-                    hn, kn = 1.0 - 2.0 * _smoothstep(phase / self.duty), 0.0
-                else:
-                    p = (phase - self.duty) / (1.0 - self.duty)
-                    hn, kn = -1.0 + 2.0 * _smoothstep(p), math.sin(math.pi * p) ** 2
-                hip = hip_fwd[leg] * math.radians(self.stride) * hn
-                knee = ks * math.radians(self.lift) * kn
-                out[leg] = (self.direction * side * amp * hip, amp * knee)
-            elif self.kind == "ik":
-                # Cartesian foot path: straight line on the ground during stance,
-                # half-sine arc during swing; joints from inverse kinematics.
-                s = self.stride / 1000.0 * side * amp
-                h = self.lift / 1000.0 * amp
-                if phase < self.duty:
-                    p = phase / self.duty
-                    fwd, up = s * (1 - 2 * p), 0.0
-                else:
-                    p = (phase - self.duty) / (1.0 - self.duty)
-                    fwd, up = s * (-1 + 2 * _smoothstep(p)), h * math.sin(math.pi * p)
-                out[leg] = ik(leg, self.direction * fwd, up, ks, self.robot)
-            else:
-                raise ValueError(self.kind)
-        return out
+def load_gait(name_or_path):
+    """A gait file from control/gaits/ (e.g. 'robot1_trot_cal') -> (Gait, info)."""
+    return _gaitlib.load_gait(name_or_path, cls=Gait)
 
 
 # ---------------------------------------------------------------------------

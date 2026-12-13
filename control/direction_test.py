@@ -3,13 +3,15 @@
 Works for robot1 and robot2 (both modelled in sim/). The hips swing the leg around a vertical
 axis (yaw); the knees swing the lower leg fore-aft (pitch). One servo at a time, the script turns
 it +DELTA degrees from neutral, holds it there, and asks what the foot did. Answers are saved to
-<robot>_config.json (load it with robot_config.load) with the matching sign in the simulation.
+robots/<robot>.json (sim_sign, plus_moves_foot) with the matching sign in the simulation.
 
-    python3 direction_test.py                 # robot2: all 8 servos, neutral 120 deg, +15 deg
-    python3 direction_test.py --robot robot1  # robot1: neutral from poses/robot1_neutral.json
-    python3 direction_test.py --servos 1 2    # only some servos
-    python3 direction_test.py --neutral-file my_pose.json   # per-servo neutral from poses/
-    python3 direction_test.py --dry-run       # no hardware: rehearse the prompts
+    python3 direction_test.py --robot robot1             # all 8 servos, +15 deg from neutral
+    python3 direction_test.py --robot robot1 --servos 1 2   # only some servos
+    python3 direction_test.py --robot robot2 --neutral 120  # same neutral for every servo
+    python3 direction_test.py --robot robot1 --dry-run   # no hardware: rehearse the prompts
+
+The servo layout (which ID is which leg and joint) and the neutral angles come from
+robots/<robot>.json. For a new robot, write that file first (copy one and edit it).
 
 SAFETY: hold the robot up (or rest the body on a stand) so all four feet hang free.
 
@@ -27,35 +29,13 @@ Simulation sign (sim/folio_sim.py, angle 0 = neutral):
 import argparse
 import json
 import time
-from pathlib import Path
 
-try:
-    from pylx16a.lx16a import LX16A
-except ImportError:          # only --dry-run works without the library (e.g. on a laptop)
-    LX16A = None
+import robot as rb
+from gait import HIP_FWD, KNEE_FWD
+from robot import LEG_NAME, FakeServo, add_robot_arg
 
-PORT = "/dev/ttyUSB0"
-POSE_DIR = Path(__file__).resolve().parent / "poses"
-CONTROL_DIR = Path(__file__).resolve().parent
-
-ROBOTS = {
-    "robot2": {
-        # odd IDs are hips, even IDs are the knee on the same leg
-        "servos": {1: ("RF", "hip"), 2: ("RF", "knee"), 3: ("LF", "hip"), 4: ("LF", "knee"),
-                   5: ("RB", "hip"), 6: ("RB", "knee"), 7: ("LB", "hip"), 8: ("LB", "knee")},
-        "sim_knee_plus": "forward",
-        "neutral_file": None,              # no saved pose yet: nominal 120 deg every servo
-    },
-    "robot1": {
-        "servos": {1: ("LF", "knee"), 2: ("LF", "hip"), 3: ("RB", "knee"), 4: ("RB", "hip"),
-                   5: ("RF", "knee"), 6: ("RF", "hip"), 7: ("LB", "hip"), 8: ("LB", "knee")},
-        "sim_knee_plus": "backward",
-        "neutral_file": "robot1_neutral.json",   # saved on robot1 with save_pose.py
-    },
-}
-ROBOT = "robot2"
-SERVO_MAP = ROBOTS[ROBOT]["servos"]        # set from --robot in main()
-LEG_NAME = {"RF": "Right Front", "LF": "Left Front", "RB": "Right Back", "LB": "Left Back"}
+ROBOT = None
+SERVO_MAP = {}       # {id: (leg, joint)}, from robots/<robot>.json in main()
 
 ANGLE_MIN, ANGLE_MAX = 0.0, 240.0   # LX-16A physical range
 RATED_VIN_MAX = 8.4                 # LX-16A rated supply: 6-8.4 V
@@ -70,74 +50,19 @@ def name(sid):
 def sim_plus_moves_foot(sid):
     """Which way the foot moves when the SIMULATION angle increases."""
     leg, joint = SERVO_MAP[sid]
-    if joint == "knee":
-        return ROBOTS[ROBOT]["sim_knee_plus"]
-    return "forward" if leg in ("RF", "RB") else "backward"
+    sign = (HIP_FWD if joint == "hip" else KNEE_FWD)[ROBOT][leg]
+    return "forward" if sign > 0 else "backward"
 
 
-class FakeServo:
-    """Stand-in for LX16A in --dry-run mode. Starts with torque off, like a servo at power-up."""
-    angles = {}
-
-    def __init__(self, sid):
-        self.sid = sid
-        self.torque = False
-        FakeServo.angles.setdefault(sid, 120.0)
-
-    def get_physical_angle(self):
-        return FakeServo.angles[self.sid]
-
-    def move(self, angle, time=0):
-        if not self.torque:
-            raise RuntimeError(f"Servo {self.sid}: torque must be enabled to move")
-        print(f"    [dry-run] servo {self.sid} -> {angle:.1f} deg over {time} ms")
-        FakeServo.angles[self.sid] = angle
-
-    def is_torque_enabled(self, poll_hardware=False):
-        return self.torque
-
-    def enable_torque(self):
-        self.torque = True
-
-    def is_motor_mode(self, poll_hardware=False):
-        return False
-
-    def servo_mode(self):
-        pass
-
-    def get_vin(self):
-        return 7400
-
-    def get_vin_limits(self, poll_hardware=False):
-        return 4500, 12000
-
-    def get_angle_limits(self, poll_hardware=False):
-        return 0.0, 240.0
-
-
-def connect(dry_run):
+def connect(dry_run, port):
+    """Return the servo class to construct per ID (torque is handled in prepare())."""
     if dry_run:
+        FakeServo.VERBOSE = True
         return FakeServo
-    if LX16A is None:
+    if rb.LX16A is None:
         raise SystemExit("pylx16a is not installed: pip install pylx16a (or use --dry-run)")
-    LX16A.initialize(PORT)
-    return LX16A
-
-
-def load_neutral(args):
-    neutral_file = args.neutral_file
-    if neutral_file is None and args.neutral is None:
-        neutral_file = ROBOTS[ROBOT]["neutral_file"]
-    if neutral_file:
-        path = POSE_DIR / neutral_file
-        print(f"Neutral pose: {path}")
-        data = json.loads(path.read_text())
-        neutral = {int(k): float(v) for k, v in data.items()}
-        missing = set(SERVO_MAP) - set(neutral)
-        if missing:
-            raise SystemExit(f"{path} is missing servos {sorted(missing)}")
-        return neutral
-    return {sid: args.neutral if args.neutral is not None else 120.0 for sid in SERVO_MAP}
+    rb.LX16A.initialize(port)
+    return rb.LX16A
 
 
 def prepare(servos, neutral, delta):
@@ -204,31 +129,36 @@ def ask(prompt, choices):
 def main():
     global ROBOT, SERVO_MAP
     p = argparse.ArgumentParser(description="Test the + direction of each servo")
-    p.add_argument("--robot", choices=ROBOTS, default="robot2")
-    p.add_argument("--servos", type=int, nargs="+", default=list(range(1, 9)),
-                   help="servo IDs to test (default: all)")
+    add_robot_arg(p)
+    p.add_argument("--servos", type=int, nargs="+", help="servo IDs to test (default: all)")
     p.add_argument("--neutral", type=float,
-                   help="neutral angle for every servo, deg (default: robot2 120, "
-                        "robot1 poses/robot1_neutral.json)")
-    p.add_argument("--neutral-file", help="per-servo neutral pose in poses/, e.g. robot1_neutral.json")
+                   help="neutral angle for every servo, deg (default: robots/<robot>.json)")
     p.add_argument("--delta", type=float, default=15.0, help="test nudge, deg (default 15)")
     p.add_argument("--dry-run", action="store_true", help="no hardware; just rehearse")
     args = p.parse_args()
     ROBOT = args.robot
-    SERVO_MAP = ROBOTS[ROBOT]["servos"]
+    # Read the layout straight from the JSON: sim_sign may not be measured yet.
+    path = rb.robot_path(ROBOT)
+    if not path.is_file():
+        p.error(f"{path} not found: write the servo layout there first")
+    data = json.loads(path.read_text())
+    SERVO_MAP = {int(k): (s["leg"], s["joint"]) for k, s in data["servos"].items()}
+    args.servos = args.servos or sorted(SERVO_MAP)
 
     bad = [s for s in args.servos if s not in SERVO_MAP]
     if bad:
-        p.error(f"unknown servo IDs {bad}; valid: 1-8")
+        p.error(f"unknown servo IDs {bad}; valid: {sorted(SERVO_MAP)}")
     if not 3 <= args.delta <= 30:
         p.error("--delta must be between 3 and 30 deg")
 
-    neutral = load_neutral(args)
+    neutral = {int(k): args.neutral if args.neutral is not None else float(s["neutral_deg"])
+               for k, s in data["servos"].items()}
+    print(f"Neutral: {'every servo ' + format(args.neutral, 'g') + ' deg' if args.neutral is not None else path}")
     for sid in args.servos:
         if not ANGLE_MIN <= neutral[sid] + args.delta <= ANGLE_MAX:
             p.error(f"servo {sid}: {neutral[sid] + args.delta:.1f} deg is out of range")
 
-    Servo = connect(args.dry_run)
+    Servo = connect(args.dry_run, data.get("port", "/dev/ttyUSB0"))
     servos = {sid: Servo(sid) for sid in SERVO_MAP}
 
     print(f"\n=== SERVO DIRECTION TEST ({ROBOT}) ===")
@@ -306,36 +236,18 @@ def main():
     if args.dry_run:
         print("\n(dry run: nothing saved)")
         return
-    save_config(results, neutral)
+    save_config(path, results)
 
 
-def save_config(results, neutral):
-    """Write the answers into <robot>_config.json, keeping servos not tested this time."""
-    path = CONTROL_DIR / f"{ROBOT}_config.json"
-    if path.is_file():
-        cfg = json.loads(path.read_text())
-    else:
-        cfg = {
-            "_comment": [
-                f"{ROBOT}. Load with robot_config.load('{ROBOT}').",
-                "servo_deg = neutral_deg + sim_sign * degrees(sim_angle_rad)",
-                "sim angle 0 = neutral pose. Sim hip + = counter-clockwise seen from above "
-                "(foot forward on right legs, backward on left legs); sim knee + = foot swings "
-                + ROBOTS[ROBOT]["sim_knee_plus"] + ".",
-                "sim_sign and plus_moves_foot measured with direction_test.py.",
-            ],
-            "robot": ROBOT, "port": PORT, "angle_range_deg": [ANGLE_MIN, ANGLE_MAX],
-            "servos": {},
-        }
+def save_config(path, results):
+    """Write the answers into robots/<robot>.json, keeping servos not tested this time."""
+    cfg = json.loads(path.read_text())
     saved = []
     for sid, r in sorted(results.items()):
         if r["sim_sign"] is None:
             continue                      # no motion seen: keep any earlier answer
-        cfg["servos"][str(sid)] = {
-            "name": r["name"], "leg": r["leg"], "joint": r["joint"],
-            "neutral_deg": round(neutral[sid], 2), "sim_sign": r["sim_sign"],
-            "plus_moves_foot": r["plus_moves_foot"],
-        }
+        # Only the measured direction changes; the layout and neutral angle stay as they are.
+        cfg["servos"][str(sid)].update(sim_sign=r["sim_sign"], plus_moves_foot=r["plus_moves_foot"])
         saved.append(sid)
     cfg["servos"] = dict(sorted(cfg["servos"].items(), key=lambda kv: int(kv[0])))
     if not saved:
@@ -343,7 +255,7 @@ def save_config(results, neutral):
         return
     path.write_text(json.dumps(cfg, indent=4) + "\n")
     print(f"\nSaved servos {saved} to {path}")
-    missing = sorted(set(range(1, 9)) - {int(k) for k in cfg["servos"]})
+    missing = sorted(int(k) for k, s in cfg["servos"].items() if s.get("sim_sign") not in (1, -1))
     if missing:
         print(f"Still missing servos {missing}: run again with --servos {' '.join(map(str, missing))}")
 

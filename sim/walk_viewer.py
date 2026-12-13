@@ -5,7 +5,8 @@ macOS needs mjpython for the interactive viewer:
     ... walk_viewer.py --gait bound
     ... walk_viewer.py --gait hw_crawl
     ... walk_viewer.py --kind sine --pattern trot --period 0.3 --stride 20 --lift 35
-    ... walk_viewer.py --robot robot1                 # robot1 (its best gait from sweep.py)
+    ... walk_viewer.py --robot robot1                 # robot1: robot1_trot_cal
+    ... walk_viewer.py --gait robot1_bound            # any gait file in control/gaits/
 
 Close the window (or Ctrl+C) to stop. Double-click a part, then Ctrl+right-drag to push it.
 """
@@ -16,8 +17,11 @@ import mujoco
 import mujoco.viewer
 import numpy as np
 
-from folio_sim import ROBOTS, Gait, build_model, get_robot, joint_order
+import dataclasses
 
+from folio_sim import ROBOTS, Gait, build_model, get_robot, joint_order, list_gaits, load_gait
+
+# Sim-only presets (robot2). The gaits that run on the robots are files in control/gaits/.
 PRESETS = {
     "sine_crawl": Gait("sine", "crawl", 0.25, 20, 35, 0.5),  # fastest robust gait
     "trot": Gait("sine", "trot", 0.25, 20, 35, 0.5),
@@ -26,16 +30,14 @@ PRESETS = {
     "crawl": Gait("crawl_hw", "crawl", 1.5, 20, 45, 0.8),
     "hw_crawl": Gait("crawl_hw", "crawl", 2.5, 16, 30, 0.8),  # control/walk.py defaults
     "ik_trot": Gait("ik", "trot", 0.3, 25, 20, 0.5),
-    # robot1 (sweep.py --robot robot1): fastest in ideal conditions, but a narrow sweet spot
-    "r1_bound": Gait("sine", "bound", 0.25, 15, 25, 0.5, robot="robot1"),
-    # robot1: most robust under real-like conditions (sim/README.md); knee swings backward
-    "r1_trot": Gait("sine", "trot", 0.25, 20, 25, 0.5, -1, robot="robot1"),
 }
-DEFAULT_GAIT = {"robot2": "sine_crawl", "robot1": "r1_bound"}
+GAIT_FILES = list_gaits()
+DEFAULT_GAIT = {"robot2": "sine_crawl", "robot1": "robot1_trot_cal"}
 
 p = argparse.ArgumentParser()
-p.add_argument("--robot", choices=ROBOTS, default="robot2")
-p.add_argument("--gait", choices=PRESETS, help="preset (default: the robot's best gait)")
+p.add_argument("--robot", choices=ROBOTS, help="default robot2, or the gait file's robot")
+p.add_argument("--gait", choices=[*PRESETS, *GAIT_FILES],
+               help="preset or control/gaits/ file (default: the robot's best gait)")
 p.add_argument("--kind", choices=["sine", "crawl_hw", "ik"])
 p.add_argument("--pattern", choices=["trot", "pace", "bound", "crawl", "pronk"])
 p.add_argument("--period", type=float)
@@ -46,8 +48,16 @@ p.add_argument("--knee-sign", type=float, choices=[1.0, -1.0])
 p.add_argument("--slow", type=float, default=1.0, help="slow-motion factor, e.g. 4")
 args = p.parse_args()
 
-gait = PRESETS[args.gait or DEFAULT_GAIT[args.robot]]
-gait.robot = args.robot
+name = args.gait or DEFAULT_GAIT[args.robot or "robot2"]
+if name in PRESETS:
+    gait = dataclasses.replace(PRESETS[name], robot=args.robot or "robot2")
+else:
+    gait, info = load_gait(name)
+    if args.robot and args.robot != gait.robot:
+        p.error(f"{name} is a {gait.robot} gait")
+    for line in info["notes"]:
+        print(" ", line)
+args.robot = gait.robot
 for k in ["kind", "pattern", "period", "stride", "lift", "duty", "knee_sign"]:
     if getattr(args, k) is not None:
         setattr(gait, k, getattr(args, k))

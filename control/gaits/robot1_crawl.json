@@ -1,0 +1,14 @@
+{
+    "robot": "robot1",
+    "kind": "crawl_hw",
+    "pattern": "crawl",
+    "period": 2.5,
+    "stride": 16,
+    "lift": 30,
+    "duty": 0.8,
+    "knee_sign": 1,
+    "notes": [
+        "The original walk.py crawl (one leg at a time, smoothstep stance and swing, 80% stance).",
+        "Slow but statically stable: three feet are always down."
+    ]
+}

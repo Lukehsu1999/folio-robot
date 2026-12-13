@@ -21,11 +21,13 @@ python3 -m venv .venv
 # Watch a gait live (macOS needs mjpython for an interactive viewer)
 .venv/bin/mjpython sim/walk_viewer.py                    # fastest gait: sinusoidal crawl
 .venv/bin/mjpython sim/walk_viewer.py --gait bound --slow 4
-.venv/bin/mjpython sim/walk_viewer.py --gait hw_crawl    # same trajectory as control/walk.py
-.venv/bin/mjpython sim/walk_viewer.py --robot robot1     # robot1's best gait (sine bound)
+.venv/bin/mjpython sim/walk_viewer.py --gait hw_crawl    # the original control/walk.py crawl
+.venv/bin/mjpython sim/walk_viewer.py --robot robot1     # robot1_trot_cal, its tested gait
+.venv/bin/mjpython sim/walk_viewer.py --gait robot1_bound   # any file in control/gaits/
 ```
 
-`walk_viewer.py` presets: `sine_crawl` (default), `trot`, `bound`, `pace`, `crawl`, `hw_crawl`,
+`walk_viewer.py` takes the gait files in `control/gaits/` (the ones the robots run) and these
+sim-only robot2 presets: `sine_crawl` (default), `trot`, `bound`, `pace`, `crawl`, `hw_crawl`,
 `ik_trot`. Override any parameter with `--kind`, `--pattern`, `--period`, `--stride`, `--lift`,
 `--duty`; `--slow N` plays in slow motion.
 
@@ -71,9 +73,11 @@ python3 -m venv .venv
 
 - `fk(leg, hip, knee)` / `ik(leg, forward, lift)`: closed-form foot kinematics.
   FK matches MuJoCo's foot sites to ~1e-16 m.
-- `Gait(kind, pattern, period, stride, lift, duty)`, a callable `t -> {leg: (hip, knee)}`:
+- `Gait(kind, pattern, period, stride, lift, duty)`, a callable `t -> {leg: (hip, knee)}`.
+  It extends `control/gait.py`, the same code the robot runs, and adds `ik`.
+  `load_gait("robot1_trot_cal")` reads a gait file from `control/gaits/`.
   - `sine`: hip = A·sin(φ), knee = B·max(0, cos φ)
-  - `crawl_hw`: the stance/swing trajectory from `control/walk.py`
+  - `crawl_hw`: the stance/swing trajectory of the original `control/walk.py` crawl
   - `ik`: Cartesian foot path (flat stance, half-sine swing) solved with `ik()`
   - Patterns: `crawl`, `trot`, `pace`, `bound`, `pronk` (leg phase offsets).
 - `Env(friction, slope_deg, wind, obstacles)` and `build_model(env)` build model variants.
@@ -86,7 +90,7 @@ python3 -m venv .venv
 
 | Gait | Speed |
 |---|---|
-| `control/walk.py` crawl, default settings | 0.011 m/s |
+| Original `control/walk.py` crawl, default settings | 0.011 m/s |
 | Sinusoidal crawl (T = 0.25 s, 20° stride, 35° lift) | **0.213 m/s**, consistent across friction 0.3-1.0 |
 | Sinusoidal trot | 0.213 m/s |
 | Sinusoidal bound | 0.237 m/s, but veers sideways |
@@ -136,33 +140,46 @@ combinations: friction 0.2/0.3/0.5/0.8 × back calves equal or 5 mm short × ser
 
 | Gait (robot1) | Ideal | Mean | Worst | Falls | Drift |
 |---|---|---|---|---|---|
-| Bound (T = 0.25 s, 15°, 25°): `robot1_walk.py` | 0.37 m/s | 0.15 | −0.12 | 8/72 | 9% |
-| **Trot (T = 0.25 s, 20°, 25°, knee backward): `robot1_trot.py`** | 0.26 | **0.32** | 0.00 | 4/72 | 4% |
+| Bound (T = 0.25 s, 15°, 25°): `robot1_bound` | 0.37 m/s | 0.15 | −0.12 | 8/72 | 9% |
+| **Trot (T = 0.25 s, 20°, 25°, knee backward): `robot1_trot`** | 0.26 | **0.32** | 0.00 | 4/72 | 4% |
 | Trot (T = 0.25 s, 15°, 25°, knee forward) | 0.30 | 0.23 | **0.08** | **0/72** | 5% |
 | Trot (T = 0.3 s, 20°, 15°, knee backward) | 0.14 | 0.26 | −0.06 | 0/72 | 8% |
 
 The bound's real-like mean (0.15 m/s) matches the 0.15 m/s measured on the real robot. The
-`robot1_trot.py` trot is the fastest; its 4 falls all combine grippy feet (friction 0.8) with
+`robot1_trot` trot is the fastest; its 4 falls all combine grippy feet (friction 0.8) with
 the centre of mass 15 mm forward, so it suits the plastic feet. Trots keep two diagonal feet
 down and pitch at most about 4°; slowed 2× or 4× they did not fall. In the viewer:
-`walk_viewer.py --robot robot1 --gait r1_trot`.
+`walk_viewer.py --gait robot1_trot`.
 
 ### Real robot1 results
 
-Walk logs (`control/sim_gait.py --log`, analysed by `control/analyze_walk_log.py`) measured the
+Walk logs (`control/walk.py --log`, analysed by `control/analyze_walk_log.py`) measured the
 real servos at about **190°/s for the hips (0.32 s / 60°) and 130°/s for the knees
 (0.46 s / 60°)**, with about 20 ms delay. A sim with those speeds reproduced the measured hip
 swing to within 0.3°.
 
 | Gait (real robot1) | Result |
 |---|---|
-| Bound, T = 0.25 s (`robot1_walk.py`) | ~0.15 m/s, fell over backward |
-| Trot, T = 0.25 s, 20°, 25° (`robot1_trot.py`) | hips reach only ±9.4° of ±20° (servos too slow) |
-| **Trot, T = 0.5 s, 25°, 25°, knee backward (`robot1_trot_calibrated.py`)** | hips ±20.7° (82%), knees 91-93%, lag 72-81 ms; fast, straight on a wooden floor, wanders on carpet |
+| Bound, T = 0.25 s (`robot1_bound`) | ~0.15 m/s, fell over backward |
+| Trot, T = 0.25 s, 20°, 25° (`robot1_trot`) | hips reach only ±9.4° of ±20° (servos too slow) |
+| **Trot, T = 0.5 s, 25°, 25°, knee backward (`robot1_trot_cal`)** | hips ±20.7° (82%), knees 91-93%, lag 72-81 ms; fast, straight on a wooden floor, wanders on carpet |
 
-The calibrated trot gives 0.23 m/s mean and 0.21 m/s worst with no falls over 12 conditions in
-the sim with the measured servo speeds, using 1.6 of 3.43 N·m. On the robot it is preset
-`r1_trot_cal` in `control/sim_gait.py`.
+On the robot: `python3 walk.py robot1_trot_cal` (gait file `control/gaits/robot1_trot_cal.json`).
+
+A search with the measured servo speeds (960 sine gaits, then the top 120 under 24 conditions:
+friction 0.3/0.6, back calves equal or 5 mm short, centre of mass ±15 mm, servos at 100% or 80%
+speed) found `robot1_trot_cal` on a plateau: about 15 trots average 0.20-0.23 m/s.
+
+| Trot, knee backward (measured servo speeds) | Ideal | Mean | Worst | Falls | Torque |
+|---|---|---|---|---|---|
+| **T = 0.5 s, 25°, 25° (`robot1_trot_cal`)** | 0.23 m/s | 0.22 | **0.17** | 0/25 | 1.8 N·m |
+| T = 0.6 s, 35°, 25° | 0.26 | **0.23** | 0.18 | 0/25 | 1.9 |
+| T = 0.5 s, 35°, 25° | **0.30** | 0.21 | −0.01 | 0/25 | 1.7 |
+
+Longer strides are faster in ideal conditions but stall with grippy feet, short back calves, the
+centre of mass forward and slow servos combined. Pace falls; bound (0.12 m/s, 24° pitch) and
+crawl (0.13 m/s) are slower. The servos are the limit: a 25° sine at T = 0.5 s asks the hips
+for about 310°/s and they deliver about 190°/s.
 
 ## Robust search: robot1 vs robot2 (`robust_sweep.py`)
 
